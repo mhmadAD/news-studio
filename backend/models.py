@@ -1,0 +1,22 @@
+
+
+
+
+from datetime import datetime, timezone
+from sqlmodel import Field, SQLModel
+
+
+class Article(SQLModel, table=True):
+    __tablename__ = "articles"
+
+    id: int | None = Field(default=None, primary_key=True)
+    title: str
+    body: str
+    source: str
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
+class ArticleCreate(SQLModel):
+    title: str
+    body: str
+    source: str
