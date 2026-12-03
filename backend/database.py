@@ -1,4 +1,3 @@
-# يتولى إنشاء قاعدة البيانات وإدارة الاتصال بها.
 
 
 from sqlmodel import SQLModel, Session, create_engine

@@ -1,7 +1,6 @@
 
 
 
-# تعريف شكل جدول المقالات داخل قاعدة البيانات وتحديد اسماء الحقول وانواعها 
 
 from datetime import datetime, timezone
 from sqlmodel import Field, SQLModel

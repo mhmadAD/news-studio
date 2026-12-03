@@ -1,15 +1,12 @@
-## news-studio
+# news-studio
 
-# Explaining how to run:
+A simple API for Arabic news articles using FastAPI, SQLModel and SQLite.
 
+I collected 15 Arabic articles and saved them in a JSON file.
 
-This is a simple API for Arabic news articles using FastAPI, SQLModel and SQLite.
+## How to run
 
-I collected 15 Arabic articles and saved them in a JSON file, then used seed.py to add them to the database.
-
-# How to run
-
-Open the terminal and go to the backend folder:
+Go to the backend folder:
 
 ```
 cd backend
@@ -40,19 +37,19 @@ Run the server:
 fastapi dev main.py
 ```
 
-# Endpoints
+## Endpoints
 
 - GET /articles - Get all articles
 - GET /articles/{id} - Get one article
-- POST /articles - Add a new article
-- DELETE /articles/{id} - Delete an article
+- POST /articles - Add an article
 - PUT /articles/{id} - Update an article
-- GET /articles?source=... - Filter articles by source
+- DELETE /articles/{id} - Delete an article
+- GET /articles?source=... - Filter by source
 
 If an article does not exist, the API returns 404.
 
-# Testing
+## Testing
 
-I used Swagger UI to test the endpoints.
+I tested the endpoints using Swagger UI.
 
 http://127.0.0.1:8000/docs

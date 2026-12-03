@@ -12,8 +12,6 @@ app = FastAPI(title="News Studio API")
 
 create_db_and_tables()
 
-#Endpoint جلب جميع المقالات
-# و ايضا عرض مقالات موقع معين فقط
 
 @app.get("/articles")
 def get_articles(
@@ -32,7 +30,7 @@ def get_articles(
     return articles
 
 
-#Endpoint جلب مقالة واحدة باستخدام الـ id
+
 @app.get("/articles/{id}")
 def get_article(id: int, session: Session = Depends(get_session)):
     article = session.get(Article, id)
@@ -46,7 +44,7 @@ def get_article(id: int, session: Session = Depends(get_session)):
     return article
 
 
-# Endpoint يسمح للمستخدم بإضافة مقالة جديدة إلى قاعدة البيانات.
+
 @app.post("/articles", status_code=201)
 def create_article(
     article: ArticleCreate,
@@ -60,7 +58,7 @@ def create_article(
 
     return db_article
 
-# Endpoint  حذف مقالة من قاعدة البيانات باستخدام الـ id.
+
 @app.delete("/articles/{id}")
 def delete_article(
     id: int,
@@ -80,7 +78,6 @@ def delete_article(
     return {"message": "Article deleted successfully"}
 
 
-#Endpoints  يسمح لنا بتعديل بيانات مقالة موجودة دون حذفها أو تغيير الـ id الخاص بها.
 
 
 @app.put("/articles/{id}")
