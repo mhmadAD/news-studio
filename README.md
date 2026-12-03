@@ -1,5 +1,6 @@
 # news-studio
 
+
 A simple API for Arabic news articles using FastAPI, SQLModel and SQLite.
 
 I collected 15 Arabic articles and saved them in a JSON file.
@@ -53,3 +54,4 @@ If an article does not exist, the API returns 404.
 I tested the endpoints using Swagger UI.
 
 http://127.0.0.1:8000/docs
+
