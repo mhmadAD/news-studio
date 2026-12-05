@@ -1,42 +1,74 @@
-# news-studio
 
+# News Studio
 
-A simple API for Arabic news articles using FastAPI, SQLModel and SQLite.
+A simple web application for Arabic news articles using FastAPI, SQLModel, SQLite, React, TypeScript and Vite.
 
 I collected 15 Arabic articles and saved them in a JSON file.
 
 ## How to run
 
+### Backend
+
 Go to the backend folder:
 
-```
+```powershell
 cd backend
 ```
 
 Create and activate the virtual environment:
 
-```
+```powershell
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 ```
 
 Install the requirements:
 
-```
+```powershell
 pip install -r requirements.txt
 ```
 
 Add the articles to the database:
 
-```
+```powershell
 python seed.py
 ```
 
 Run the server:
 
-```
+```powershell
 fastapi dev main.py
 ```
+
+Backend URL:
+
+http://127.0.0.1:8000
+
+### Frontend
+
+Open a new terminal from the main project folder:
+
+```powershell
+cd frontend
+```
+
+Install the dependencies:
+
+```powershell
+npm install
+```
+
+Run the frontend:
+
+```powershell
+npm run dev
+```
+
+Open the application:
+
+http://localhost:5173
+
+Both the backend and frontend must be running.
 
 ## Endpoints
 
@@ -49,9 +81,37 @@ fastapi dev main.py
 
 If an article does not exist, the API returns 404.
 
+## Frontend Features
+
+- Display articles from the API.
+- Display the title and source of each article.
+- Read the full article by clicking on its title.
+- Use TypeScript types for articles.
+- Show loading and error messages.
+- Support Arabic content and RTL layout.
+- Add new articles using a form.
+- Use React Router for individual article URLs.
+- Support different screen sizes.
+
+## Frontend Routes
+
+- / - Home page
+- /articles/:id - Article details
+
+## CORS
+
+I configured CORS in FastAPI to allow the frontend to communicate with the backend.
+
 ## Testing
 
-I tested the endpoints using Swagger UI.
+I tested the API endpoints using Swagger UI.
 
 http://127.0.0.1:8000/docs
 
+I also tested article loading, article details, error handling, adding articles and navigation between articles.
+
+To build the frontend, run the following command inside the frontend folder:
+
+```powershell
+npm run build
+```

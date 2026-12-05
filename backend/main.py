@@ -4,12 +4,21 @@
 from fastapi import FastAPI, Depends, HTTPException
 from sqlmodel import Session, select
 from models import Article, ArticleCreate
-
+from fastapi.middleware.cors import CORSMiddleware
 
 from database import get_session, create_db_and_tables
 
 app = FastAPI(title="News Studio API")
-
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
 create_db_and_tables()
 
 
