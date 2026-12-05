@@ -1,0 +1,41 @@
+:root {
+  --primary: #172e46;
+  --background: #f1f5f9;
+  --surface: #ffffff;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #2563eb;
+  --error: #b91c1c;
+
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  color: var(--text);
+  background-color: var(--background);
+  line-height: 1.8;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  direction: rtl;
+  text-align: right;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
