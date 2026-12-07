@@ -115,3 +115,44 @@ To build the frontend, run the following command inside the frontend folder:
 ```powershell
 npm run build
 ```
+
+## Machine Learning - Day 3
+
+The ML module classifies Arabic news articles into three categories:
+Politics, Sports, and Technology.
+
+### How to Run
+
+```powershell
+cd ml
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+jupyter notebook
+```
+
+Open `classifier.ipynb` and run all cells.
+
+### Dataset
+
+- 30 Arabic news articles.
+- 10 articles per category.
+- 80% training data and 20% testing data.
+- 6265 TF-IDF features.
+
+### Model Results
+
+| Model | Accuracy |
+|---|---|
+| Multinomial Naive Bayes | 100% |
+| Logistic Regression | 100% |
+
+Both models correctly classified all 6 testing articles.
+
+The notebook also includes a new sentence prediction,
+model comparison, and confusion matrices.
+
+### Limitations
+
+The dataset is small, so the results do not guarantee
+the same accuracy on larger or unseen datasets.
