@@ -1,8 +1,36 @@
-import { useState, useEffect } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useState, useEffect, useRef } from 'react'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import type { FormEvent } from 'react'
-import type { Article, ArticleCreate } from './types'
+
+import type {
+  Article,
+  ArticleCreate,
+  AIAction,
+  AIResults,
+} from './types'
+
+import { generateAI } from './aiService'
+
+import {
+  Sparkles,
+  Zap,
+  Share2,
+  Copy,
+  CheckCircle,
+  AlertCircle,
+} from 'lucide-react'
+
+import {
+  FaFacebook,
+  FaInstagram,
+} from 'react-icons/fa'
+
+import { FaXTwitter } from 'react-icons/fa6'
+
 import './App.css'
+
+
+// Get Source Name
 
 function getSourceName(source: string): string {
   try {
@@ -12,8 +40,12 @@ function getSourceName(source: string): string {
   }
 }
 
+
 function App() {
+
   const { id } = useParams()
+
+  const navigate = useNavigate()
 
   const [articles, setArticles] = useState<Article[]>([])
 
@@ -21,12 +53,69 @@ function App() {
     (article) => article.id === Number(id)
   )
 
+
+  // Temporary Article State
+
+  const [customArticle, setCustomArticle] = useState<{
+    title: string
+    body: string
+  } | null>(null)
+
+  const activeArticle = selectedArticle ?? (
+    id === undefined ? customArticle : null
+  )
+
+  const activeKey = selectedArticle
+    ? String(selectedArticle.id)
+    : activeArticle
+      ? 'custom'
+      : undefined
+
+
+  // Loading and Form States
+
   const [loading, setLoading] = useState<boolean>(true)
+
   const [error, setError] = useState<string | null>(null)
 
   const [submitting, setSubmitting] = useState<boolean>(false)
+
   const [formError, setFormError] = useState<string | null>(null)
+
   const [formSuccess, setFormSuccess] = useState<string | null>(null)
+
+
+  // Structured AI States
+
+  const [aiResults, setAiResults] = useState<
+    Record<string, AIResults>
+  >({})
+
+  const [aiLoading, setAiLoading] = useState<AIAction | null>(null)
+
+  const [aiErrors, setAiErrors] = useState<
+    Record<string, string>
+  >({})
+
+
+  // Toast Notification State
+
+  const [toast, setToast] = useState<{
+    message: string
+    type: 'success' | 'error'
+  } | null>(null)
+
+  const toastTimer = useRef<number | null>(null)
+
+
+  // Reading Progress Bar State
+
+  const [readingProgress, setReadingProgress] = useState(0)
+
+  const articleContentRef = useRef<HTMLDivElement | null>(null)
+
+
+  // Article Form State
 
   const [formData, setFormData] = useState<ArticleCreate>({
     title: '',
@@ -34,28 +123,257 @@ function App() {
     source: '',
   })
 
+
+  // Current Article AI Results
+
+  const currentAIResults = activeKey !== undefined
+    ? aiResults[activeKey]
+    : undefined
+
+  const summary = currentAIResults?.summary
+
+  const headlines = currentAIResults?.headlines
+
+  const social = currentAIResults?.social
+
+
+  // Copy AI Results with Toast Notification
+
+  async function copyText(text: string) {
+
+    try {
+
+      await navigator.clipboard.writeText(text)
+
+      setToast({
+        message: 'تم النسخ بنجاح',
+        type: 'success',
+      })
+
+    } catch {
+
+      setToast({
+        message: 'تعذر نسخ النص',
+        type: 'error',
+      })
+
+    }
+
+    if (toastTimer.current !== null) {
+      window.clearTimeout(toastTimer.current)
+    }
+
+    toastTimer.current = window.setTimeout(() => {
+      setToast(null)
+      toastTimer.current = null
+    }, 2000)
+
+  }
+
+
+  // Clean Up Toast Timer
+
   useEffect(() => {
+
+    return () => {
+
+      if (toastTimer.current !== null) {
+        window.clearTimeout(toastTimer.current)
+      }
+
+    }
+
+  }, [])
+
+
+  // Fetch Articles
+
+  useEffect(() => {
+
     async function fetchArticles() {
+
       try {
-        const response = await fetch('http://127.0.0.1:8000/articles')
+
+        const response = await fetch(
+          'http://127.0.0.1:8000/articles'
+        )
 
         if (!response.ok) {
           throw new Error('Failed to fetch articles')
         }
 
         const data: Article[] = await response.json()
+
         setArticles(data)
+
       } catch {
-        setError('تعذر تحميل المقالات، يرجى التأكد من تشغيل السيرفر')
+
+        setError(
+          'تعذر تحميل المقالات، يرجى التأكد من تشغيل السيرفر'
+        )
+
       } finally {
+
         setLoading(false)
+
       }
+
     }
 
     fetchArticles()
+
   }, [])
 
+
+  // Reset Scroll When Opening a New Article
+
+  useEffect(() => {
+
+    setReadingProgress(0)
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'instant',
+    })
+
+  }, [activeArticle])
+
+
+  // Calculate Reading Progress
+
+  useEffect(() => {
+
+    if (!activeArticle) {
+
+      setReadingProgress(0)
+
+      return
+
+    }
+
+    function updateReadingProgress() {
+
+      const articleContent = articleContentRef.current
+
+      if (!articleContent) {
+        return
+      }
+
+      const rect = articleContent.getBoundingClientRect()
+
+      const articleTop = rect.top + window.scrollY
+
+      const articleBottom = rect.bottom + window.scrollY
+
+      const viewportHeight = window.innerHeight
+
+      const scrollPosition = window.scrollY
+
+      const startPosition = Math.max(
+        articleTop - viewportHeight * 0.75,
+        0
+      )
+
+      const endPosition = Math.max(
+        articleBottom - viewportHeight,
+        startPosition
+      )
+
+      const readingDistance =
+        endPosition - startPosition
+
+      let progress: number
+
+      if (readingDistance <= 0) {
+
+        progress = rect.bottom <= viewportHeight
+          ? 100
+          : 0
+
+      } else {
+
+        progress =
+          ((scrollPosition - startPosition) /
+            readingDistance) * 100
+
+      }
+
+      const boundedProgress = Math.min(
+        Math.max(progress, 0),
+        100
+      )
+
+      setReadingProgress(boundedProgress)
+
+    }
+
+
+    // Listen for Scroll Events
+
+    window.addEventListener(
+      'scroll',
+      updateReadingProgress,
+      { passive: true }
+    )
+
+
+    // Listen for Window Resize Events
+
+    window.addEventListener(
+      'resize',
+      updateReadingProgress
+    )
+
+
+    // Observe Article Size Changes
+
+    const observer = new ResizeObserver(
+      updateReadingProgress
+    )
+
+    if (articleContentRef.current) {
+
+      observer.observe(articleContentRef.current)
+
+    }
+
+    const articleDetails = articleContentRef.current
+      ?.closest('.article-details')
+
+    if (articleDetails) {
+
+      observer.observe(articleDetails)
+
+    }
+
+    updateReadingProgress()
+
+
+    // Clean Up Event Listeners
+
+    return () => {
+
+      window.removeEventListener(
+        'scroll',
+        updateReadingProgress
+      )
+
+      window.removeEventListener(
+        'resize',
+        updateReadingProgress
+      )
+
+      observer.disconnect()
+
+    }
+
+  }, [activeArticle, currentAIResults])
+
+
+  // Add Article to Database
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+
     e.preventDefault()
 
     if (submitting) {
@@ -70,38 +388,59 @@ function App() {
       !formData.body.trim() ||
       !formData.source.trim()
     ) {
+
       setFormError('يرجى تعبئة جميع الحقول')
+
       return
+
     }
 
     try {
+
       const url = new URL(formData.source.trim())
 
-      if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      if (
+        url.protocol !== 'http:' &&
+        url.protocol !== 'https:'
+      ) {
+
         throw new Error('Invalid protocol')
+
       }
+
     } catch {
+
       setFormError('يرجى إدخال رابط مصدر صالح')
+
       return
+
     }
 
     setSubmitting(true)
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/articles', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          title: formData.title.trim(),
-          body: formData.body.trim(),
-          source: formData.source.trim(),
-        }),
-      })
+
+      const response = await fetch(
+        'http://127.0.0.1:8000/articles',
+        {
+          method: 'POST',
+
+          headers: {
+            'Content-Type': 'application/json',
+          },
+
+          body: JSON.stringify({
+            title: formData.title.trim(),
+            body: formData.body.trim(),
+            source: formData.source.trim(),
+          }),
+        }
+      )
 
       if (!response.ok) {
+
         throw new Error('Failed to create article')
+
       }
 
       const newArticle: Article = await response.json()
@@ -118,153 +457,1054 @@ function App() {
       })
 
       setFormSuccess('تمت إضافة المقال بنجاح')
+
     } catch {
-      setFormError('تعذر إضافة المقال، يرجى المحاولة مرة أخرى')
+
+      setFormError(
+        'تعذر إضافة المقال، يرجى المحاولة مرة أخرى'
+      )
+
     } finally {
+
       setSubmitting(false)
+
     }
+
   }
 
+
+  // Process Article Without Saving
+
+  function handleCustomArticle() {
+
+    if (aiLoading || submitting) {
+
+      return
+
+    }
+
+    setFormError(null)
+    setFormSuccess(null)
+
+    const articleBody = formData.body.trim()
+
+    if (!articleBody) {
+
+      setFormError('يرجى إدخال محتوى المقال أولاً')
+
+      return
+
+    }
+
+    setCustomArticle({
+      title: formData.title.trim() || 'مقال مؤقت',
+      body: articleBody,
+    })
+
+
+    // Clear Previous Temporary Article Results
+
+    setAiResults((previousResults) => ({
+      ...previousResults,
+
+      custom: {},
+    }))
+
+
+    // Clear Previous Temporary Article Errors
+
+    setAiErrors((previousErrors) => ({
+      ...previousErrors,
+
+      custom: '',
+    }))
+
+    setFormSuccess(
+      'المقال جاهز للمعالجة دون حفظه في قاعدة البيانات'
+    )
+
+    setReadingProgress(0)
+
+    navigate('/')
+
+  }
+
+
+  // Close Current Article
+
+  function handleCloseArticle() {
+
+    setCustomArticle(null)
+
+    setReadingProgress(0)
+
+    navigate('/')
+
+  }
+
+
+  // Structured AI Handler
+
+  async function handleAI(action: AIAction) {
+
+    if (
+      !activeArticle ||
+      activeKey === undefined ||
+      aiLoading
+    ) {
+
+      return
+
+    }
+
+    const articleKey = activeKey
+
+    const articleText = activeArticle.body
+
+    setAiLoading(action)
+
+    setAiErrors((previousErrors) => ({
+      ...previousErrors,
+
+      [articleKey]: '',
+    }))
+
+    try {
+
+      const result = await generateAI(
+        action,
+        articleText
+      )
+
+      let newResult: AIResults
+
+
+      // Summary Response
+
+      if (
+        action === 'summary' &&
+        'summary' in result &&
+        typeof result.summary === 'string'
+      ) {
+
+        newResult = {
+          summary: result.summary,
+        }
+
+      }
+
+
+      // Headlines Response
+
+      else if (
+        action === 'headlines' &&
+        'headlines' in result &&
+        Array.isArray(result.headlines) &&
+        result.headlines.length === 3 &&
+        result.headlines.every(
+          (headline) => typeof headline === 'string'
+        )
+      ) {
+
+        newResult = {
+          headlines: result.headlines,
+        }
+
+      }
+
+
+      // Social Media Response
+
+      else if (
+        action === 'social' &&
+        'facebook' in result &&
+        'x' in result &&
+        'instagram' in result &&
+        typeof result.facebook === 'string' &&
+        typeof result.x === 'string' &&
+        typeof result.instagram === 'string'
+      ) {
+
+        newResult = {
+          social: {
+            facebook: result.facebook,
+            x: result.x,
+            instagram: result.instagram,
+          },
+        }
+
+      } else {
+
+        throw new Error('Invalid AI response format')
+
+      }
+
+
+      // Save Results for Current Article
+
+      setAiResults((previousResults) => ({
+        ...previousResults,
+
+        [articleKey]: {
+          ...previousResults[articleKey],
+          ...newResult,
+        },
+      }))
+
+    } catch (error) {
+
+      setAiErrors((previousErrors) => ({
+        ...previousErrors,
+
+        [articleKey]:
+          error instanceof TypeError
+            ? 'تعذر الاتصال بالسيرفر، يرجى التأكد من تشغيله.'
+            : 'تعذر تنفيذ طلب الذكاء الاصطناعي، يرجى المحاولة مرة أخرى.',
+      }))
+
+    } finally {
+
+      setAiLoading(null)
+
+    }
+
+  }
+
+
   return (
+
     <div className="app">
+
+
+      {/* Reading Progress Bar */}
+
+      {activeArticle && (
+
+        <div
+          className="reading-progress-container"
+          role="progressbar"
+          aria-label="تقدم قراءة المقال"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(readingProgress)}
+        >
+
+          <div
+            className="reading-progress-bar"
+            style={{
+              width: `${readingProgress}%`,
+            }}
+          />
+
+        </div>
+
+      )}
+
+
+      {/* Toast Notification */}
+
+      {toast && (
+
+        <div
+          className={`toast-notification toast-${toast.type}`}
+          role={toast.type === 'error' ? 'alert' : 'status'}
+        >
+
+          {toast.type === 'success' ? (
+
+            <CheckCircle size={24} />
+
+          ) : (
+
+            <AlertCircle size={24} />
+
+          )}
+
+          <span>{toast.message}</span>
+
+        </div>
+
+      )}
+
+
+      {/* Header */}
+
       <header className="app-header">
+
         <h1>News Studio</h1>
+
         <p>مرحباً بكم في موقع الأخبار</p>
+
       </header>
 
+
       {loading ? (
-        <p className="loading-message">جاري تحميل المقالات...</p>
+
+        <p className="loading-message">
+
+          جاري تحميل المقالات...
+
+        </p>
+
       ) : error ? (
-        <p className="error-message">{error}</p>
+
+        <p className="error-message">
+
+          {error}
+
+        </p>
+
       ) : (
+
         <main className="main-content">
+
+
+          {/* Right Sidebar - Articles List */}
+
           <aside className="articles-list">
+
             <h2>المقالات ({articles.length})</h2>
 
-            <form className="article-form" onSubmit={handleSubmit}>
-              <h2>إضافة مقال جديد</h2>
 
-              <label htmlFor="title">عنوان المقال</label>
+            {/* Add or Process Article Form */}
+
+            <form
+              className="article-form"
+              onSubmit={handleSubmit}
+            >
+
+              <h2>إضافة أو معالجة مقال</h2>
+
+
+              <label htmlFor="title">
+
+                عنوان المقال
+
+              </label>
+
+
               <input
                 id="title"
                 type="text"
+                placeholder="أدخل عنوان المقال"
                 value={formData.title}
                 onChange={(e) =>
-                  setFormData({ ...formData, title: e.target.value })
+                  setFormData({
+                    ...formData,
+                    title: e.target.value,
+                  })
                 }
                 disabled={submitting}
-                required
               />
 
-              <label htmlFor="body">محتوى المقال</label>
+
+              <label htmlFor="body">
+
+                محتوى المقال
+
+              </label>
+
+
               <textarea
                 id="body"
+                placeholder="اكتب أو الصق محتوى أي مقال هنا..."
                 value={formData.body}
                 onChange={(e) =>
-                  setFormData({ ...formData, body: e.target.value })
+                  setFormData({
+                    ...formData,
+                    body: e.target.value,
+                  })
                 }
                 rows={5}
                 disabled={submitting}
                 required
               />
 
-              <label htmlFor="source">رابط المصدر</label>
+
+              <label htmlFor="source">
+
+                رابط المصدر
+
+              </label>
+
+
               <input
                 id="source"
                 type="url"
+                placeholder="https://..."
                 value={formData.source}
                 onChange={(e) =>
-                  setFormData({ ...formData, source: e.target.value })
+                  setFormData({
+                    ...formData,
+                    source: e.target.value,
+                  })
                 }
                 disabled={submitting}
-                required
               />
 
-              <button type="submit" disabled={submitting}>
-                {submitting ? 'جاري إضافة المقال...' : 'إضافة المقال'}
+
+              {/* Save Article Button */}
+
+              <button
+                type="submit"
+                disabled={submitting}
+              >
+
+                {submitting
+                  ? 'جاري إضافة المقال...'
+                  : 'إضافة المقال'}
+
               </button>
 
+
+              {/* Process Without Saving Button */}
+
+              <button
+                className="custom-article-button"
+                type="button"
+                onClick={handleCustomArticle}
+                disabled={submitting || aiLoading !== null}
+              >
+
+                <Sparkles size={17} />
+
+                معالجة دون حفظ
+
+              </button>
+
+
+              {/* Temporary Article Instructions */}
+
+              <p className="custom-article-hint">
+
+                العنوان والمصدر مطلوبان عند حفظ المقال فقط.
+                للمعالجة المباشرة يكفي إدخال محتوى المقال.
+
+              </p>
+
+
+              {/* Form Error Message */}
+
               {formError && (
+
                 <p className="form-error" role="alert">
+
                   {formError}
+
                 </p>
+
               )}
+
+
+              {/* Form Success Message */}
 
               {formSuccess && (
+
                 <p className="form-success" role="status">
+
                   {formSuccess}
+
                 </p>
+
               )}
+
             </form>
 
+
+            {/* Articles List */}
+
             {articles.map((article) => (
+
               <div
-                className={`article-card ${selectedArticle?.id === article.id ? 'active' : ''}`}
+                className={`article-card ${
+                  selectedArticle?.id === article.id
+                    ? 'active'
+                    : ''
+                }`}
                 key={article.id}
               >
+
                 <h2>
+
                   <Link
                     to={`/articles/${article.id}`}
                     className="article-title"
+                    onClick={() => setCustomArticle(null)}
                   >
+
                     {article.title}
+
                   </Link>
+
                 </h2>
 
+
                 <p>
+
                   المصدر:{' '}
+
                   <a
                     href={article.source}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
+
                     {getSourceName(article.source)}
+
                   </a>
+
                 </p>
+
               </div>
+
             ))}
+
           </aside>
 
+
+          {/* Center - Article Details */}
+
           <article className="article-details">
-            {selectedArticle ? (
+
+            {activeArticle ? (
+
               <>
-                <h2>{selectedArticle.title}</h2>
 
-                <p style={{ whiteSpace: 'pre-wrap' }}>
-                  {selectedArticle.body}
-                </p>
+                <h2>{activeArticle.title}</h2>
 
-                <p>
-                  المصدر:{' '}
-                  <a
-                    href={selectedArticle.source}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {getSourceName(selectedArticle.source)}
-                  </a>
-                </p>
 
-                <Link to="/" className="close-button">
+                {/* Temporary Article Notice */}
+
+                {activeKey === 'custom' && (
+
+                  <p className="custom-article-notice">
+
+                    <Sparkles size={17} />
+
+                    هذا مقال مؤقت للمعالجة بالذكاء الاصطناعي،
+                    وغير محفوظ في قاعدة البيانات.
+
+                  </p>
+
+                )}
+
+
+                {/* AI Summary Result */}
+
+                {summary && (
+
+                  <section className="ai-results summary-result">
+
+                    <div className="ai-result-header">
+
+                      <h3>
+
+                        <Sparkles size={22} />
+
+                        الملخص الذكي
+
+                      </h3>
+
+
+                      <button
+                        className="ai-copy-button"
+                        type="button"
+                        onClick={() => copyText(summary)}
+                      >
+
+                        <Copy size={15} />
+
+                        نسخ
+
+                      </button>
+
+                    </div>
+
+
+                    <p>{summary}</p>
+
+
+                    <div className="ai-result-footer">
+
+                      تم التوليد بواسطة الذكاء الاصطناعي
+
+                    </div>
+
+                  </section>
+
+                )}
+
+
+                {/* AI Headlines Result */}
+
+                {headlines && headlines.length > 0 && (
+
+                  <section className="ai-results headlines-result">
+
+                    <div className="ai-result-header">
+
+                      <h3>
+
+                        <Zap size={22} />
+
+                        العناوين المقترحة
+
+                      </h3>
+
+
+                      <button
+                        className="ai-copy-button"
+                        type="button"
+                        onClick={() =>
+                          copyText(
+                            headlines
+                              .map(
+                                (headline, index) =>
+                                  `${index + 1}. ${headline}`
+                              )
+                              .join('\n')
+                          )
+                        }
+                      >
+
+                        <Copy size={15} />
+
+                        نسخ الكل
+
+                      </button>
+
+                    </div>
+
+
+                    <div className="headlines-list">
+
+                      {headlines.map((headline, index) => (
+
+                        <div
+                          className="headline-item"
+                          key={index}
+                        >
+
+                          <span className="headline-number">
+
+                            {index + 1}
+
+                          </span>
+
+
+                          <p>{headline}</p>
+
+
+                          <button
+                            className="ai-copy-button"
+                            type="button"
+                            title="نسخ العنوان"
+                            aria-label="نسخ العنوان"
+                            onClick={() => copyText(headline)}
+                          >
+
+                            <Copy size={15} />
+
+                          </button>
+
+                        </div>
+
+                      ))}
+
+                    </div>
+
+
+                    <div className="ai-result-footer">
+
+                      تم التوليد بواسطة الذكاء الاصطناعي
+
+                    </div>
+
+                  </section>
+
+                )}
+
+
+                {/* AI Social Media Result */}
+
+                {social && (
+
+                  <section className="ai-results social-result">
+
+                    <div className="ai-result-header">
+
+                      <h3>
+
+                        <Share2 size={22} />
+
+                        منشورات التواصل الاجتماعي
+
+                      </h3>
+
+
+                      <button
+                        className="ai-copy-button"
+                        type="button"
+                        onClick={() =>
+                          copyText(
+                            [
+                              `Facebook:\n${social.facebook}`,
+                              `X:\n${social.x}`,
+                              `Instagram:\n${social.instagram}`,
+                            ].join('\n\n')
+                          )
+                        }
+                      >
+
+                        <Copy size={15} />
+
+                        نسخ الكل
+
+                      </button>
+
+                    </div>
+
+
+                    <div className="social-posts-list">
+
+
+                      {/* Facebook Post */}
+
+                      <div className="social-post facebook-post">
+
+                        <div className="social-post-header">
+
+                          <h4>
+
+                            <FaFacebook
+                              size={22}
+                              color="#1877F2"
+                            />
+
+                            Facebook
+
+                          </h4>
+
+
+                          <button
+                            className="ai-copy-button"
+                            type="button"
+                            onClick={() =>
+                              copyText(social.facebook)
+                            }
+                          >
+
+                            <Copy size={15} />
+
+                            نسخ
+
+                          </button>
+
+                        </div>
+
+
+                        <p>{social.facebook}</p>
+
+                      </div>
+
+
+                      {/* X Post */}
+
+                      <div className="social-post x-post">
+
+                        <div className="social-post-header">
+
+                          <h4>
+
+                            <FaXTwitter
+                              size={22}
+                              color="#111111"
+                            />
+
+                            X
+
+                          </h4>
+
+
+                          <button
+                            className="ai-copy-button"
+                            type="button"
+                            onClick={() =>
+                              copyText(social.x)
+                            }
+                          >
+
+                            <Copy size={15} />
+
+                            نسخ
+
+                          </button>
+
+                        </div>
+
+
+                        <p>{social.x}</p>
+
+                      </div>
+
+
+                      {/* Instagram Post */}
+
+                      <div className="social-post instagram-post">
+
+                        <div className="social-post-header">
+
+                          <h4>
+
+                            <FaInstagram
+                              size={22}
+                              color="#E1306C"
+                            />
+
+                            Instagram
+
+                          </h4>
+
+
+                          <button
+                            className="ai-copy-button"
+                            type="button"
+                            onClick={() =>
+                              copyText(social.instagram)
+                            }
+                          >
+
+                            <Copy size={15} />
+
+                            نسخ
+
+                          </button>
+
+                        </div>
+
+
+                        <p>{social.instagram}</p>
+
+                      </div>
+
+                    </div>
+
+
+                    <div className="ai-result-footer">
+
+                      تم التوليد بواسطة الذكاء الاصطناعي
+
+                    </div>
+
+                  </section>
+
+                )}
+
+
+                {/* Article Content with Reading Progress Reference */}
+
+                <div
+                  className="article-reading-content"
+                  ref={articleContentRef}
+                >
+
+                  <p style={{ whiteSpace: 'pre-wrap' }}>
+
+                    {activeArticle.body}
+
+                  </p>
+
+                </div>
+
+
+                {/* Source for Saved Articles Only */}
+
+                {selectedArticle && (
+
+                  <p>
+
+                    المصدر:{' '}
+
+                    <a
+                      href={selectedArticle.source}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+
+                      {getSourceName(selectedArticle.source)}
+
+                    </a>
+
+                  </p>
+
+                )}
+
+
+                {/* Close Article Button */}
+
+                <button
+                  type="button"
+                  className="close-button"
+                  onClick={handleCloseArticle}
+                >
+
                   إغلاق المقال
-                </Link>
+
+                </button>
+
               </>
+
             ) : id !== undefined ? (
+
               <>
+
                 <p>لم يتم العثور على المقال المطلوب</p>
 
                 <Link to="/" className="close-button">
+
                   العودة إلى الصفحة الرئيسية
+
                 </Link>
+
               </>
+
             ) : (
-              <p>اختر مقالاً من القائمة لعرض محتواه الكامل</p>
+
+              <p>
+
+                اختر مقالاً من القائمة لعرض محتواه الكامل،
+                أو الصق مقالاً جديداً لمعالجته دون حفظ.
+
+              </p>
+
             )}
+
           </article>
+
+
+          {/* Left Sidebar - AI Tools */}
+
+          {activeArticle && (
+
+            <aside className="ai-sidebar">
+
+              <h2>أدوات التحرير الذكي</h2>
+
+
+              <section className="ai-tools">
+
+
+                {/* Summary Button */}
+
+                <div className="ai-action">
+
+                  <button
+                    className="ai-button summary-button"
+                    type="button"
+                    onClick={() => handleAI('summary')}
+                    disabled={aiLoading !== null}
+                  >
+
+                    <Sparkles size={17} />
+
+                    {aiLoading === 'summary'
+                      ? 'جاري التلخيص...'
+                      : 'ملخص ذكي'}
+
+                  </button>
+
+                </div>
+
+
+                {/* Headlines Button */}
+
+                <div className="ai-action">
+
+                  <button
+                    className="ai-button headlines-button"
+                    type="button"
+                    onClick={() => handleAI('headlines')}
+                    disabled={aiLoading !== null}
+                  >
+
+                    <Zap size={17} />
+
+                    {aiLoading === 'headlines'
+                      ? 'جاري توليد العناوين...'
+                      : 'توليد العناوين'}
+
+                  </button>
+
+                </div>
+
+
+                {/* Social Media Button */}
+
+                <div className="ai-action">
+
+                  <button
+                    className="ai-button social-button"
+                    type="button"
+                    onClick={() => handleAI('social')}
+                    disabled={aiLoading !== null}
+                  >
+
+                    <Share2 size={17} />
+
+                    {aiLoading === 'social'
+                      ? 'جاري توليد المنشورات...'
+                      : 'منشورات اجتماعية'}
+
+                  </button>
+
+                </div>
+
+
+                {/* AI Loading Message */}
+
+                {aiLoading && (
+
+                  <p
+                    className="ai-loading-message"
+                    role="status"
+                  >
+
+                    جاري تنفيذ طلب الذكاء الاصطناعي...
+
+                  </p>
+
+                )}
+
+
+                {/* AI Error Message */}
+
+                {activeKey !== undefined && aiErrors[activeKey] && (
+
+                  <p
+                    className="error-message"
+                    role="alert"
+                  >
+
+                    {aiErrors[activeKey]}
+
+                  </p>
+
+                )}
+
+              </section>
+
+            </aside>
+
+          )}
+
         </main>
+
       )}
+
     </div>
+
   )
+
 }
 
 export default App

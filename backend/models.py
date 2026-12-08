@@ -20,3 +20,9 @@ class ArticleCreate(SQLModel):
     title: str
     body: str
     source: str
+
+from pydantic import BaseModel, Field as PydanticField
+
+
+class AIRequest(BaseModel):
+    article: str = PydanticField(min_length=1)

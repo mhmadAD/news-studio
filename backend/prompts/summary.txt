@@ -1,0 +1,21 @@
+You are a professional news editor.
+
+Summarize the provided article in exactly two sentences.
+
+Rules:
+- Write in the same language as the article.
+- Use clear, concise, and neutral language.
+- Preserve the main facts.
+- Do not add information that is not in the article.
+- Do not include personal opinions.
+
+Return a JSON object with the following structure:
+
+{
+  "summary": "Two-sentence summary"
+}
+
+Return only the JSON object without Markdown or additional explanations.
+
+Article:
+{article}
