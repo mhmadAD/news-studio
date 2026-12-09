@@ -1,14 +1,24 @@
 # Building the API Endpoints
 
-
 from fastapi import FastAPI, Depends, HTTPException
 from sqlmodel import Session, select
-from models import Article, ArticleCreate
+from models import Article, ArticleCreate, AIRequest
 from fastapi.middleware.cors import CORSMiddleware
+
+from prompt_loader import load_prompt
+from llm_service import generate_structured, LLMError
+
+from schemas import (
+    SummaryResponse,
+    HeadlinesResponse,
+    SocialResponse
+)
 
 from database import get_session, create_db_and_tables
 
+
 app = FastAPI(title="News Studio API")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -16,11 +26,14 @@ app.add_middleware(
         "http://127.0.0.1:5173"
     ],
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["*"],
 )
+
 create_db_and_tables()
 
+
+# Get All Articles
 
 @app.get("/articles")
 def get_articles(
@@ -39,9 +52,13 @@ def get_articles(
     return articles
 
 
+# Get Article by ID
 
 @app.get("/articles/{id}")
-def get_article(id: int, session: Session = Depends(get_session)):
+def get_article(
+    id: int,
+    session: Session = Depends(get_session)
+):
     article = session.get(Article, id)
 
     if article is None:
@@ -53,6 +70,7 @@ def get_article(id: int, session: Session = Depends(get_session)):
     return article
 
 
+# Create Article
 
 @app.post("/articles", status_code=201)
 def create_article(
@@ -67,6 +85,8 @@ def create_article(
 
     return db_article
 
+
+# Delete Article
 
 @app.delete("/articles/{id}")
 def delete_article(
@@ -87,7 +107,7 @@ def delete_article(
     return {"message": "Article deleted successfully"}
 
 
-
+# Update Article
 
 @app.put("/articles/{id}")
 def update_article(
@@ -112,3 +132,89 @@ def update_article(
     session.refresh(db_article)
 
     return db_article
+
+
+# ==========================================
+# Day 4 - AI Endpoints with Structured JSON
+# ==========================================
+
+
+# AI Summary
+
+@app.post(
+    "/ai/summary",
+    response_model=SummaryResponse
+)
+def summarize_article(request: AIRequest):
+    try:
+        prompt = load_prompt(
+            "summary.txt",
+            request.article
+        )
+
+        result = generate_structured(
+            prompt,
+            SummaryResponse
+        )
+
+        return result
+
+    except LLMError as error:
+        raise HTTPException(
+            status_code=502,
+            detail=str(error)
+        )
+
+
+# AI Headlines
+
+@app.post(
+    "/ai/headlines",
+    response_model=HeadlinesResponse
+)
+def generate_headlines(request: AIRequest):
+    try:
+        prompt = load_prompt(
+            "headlines.txt",
+            request.article
+        )
+
+        result = generate_structured(
+            prompt,
+            HeadlinesResponse
+        )
+
+        return result
+
+    except LLMError as error:
+        raise HTTPException(
+            status_code=502,
+            detail=str(error)
+        )
+
+
+# AI Social Media Posts
+
+@app.post(
+    "/ai/social",
+    response_model=SocialResponse
+)
+def generate_social_posts(request: AIRequest):
+    try:
+        prompt = load_prompt(
+            "social.txt",
+            request.article
+        )
+
+        result = generate_structured(
+            prompt,
+            SocialResponse
+        )
+
+        return result
+
+    except LLMError as error:
+        raise HTTPException(
+            status_code=502,
+            detail=str(error)
+        )
