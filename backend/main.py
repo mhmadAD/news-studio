@@ -2,16 +2,19 @@
 
 from fastapi import FastAPI, Depends, HTTPException
 from sqlmodel import Session, select
-from models import Article, ArticleCreate, AIRequest
+from models import Article, ArticleCreate, AIRequest, CheckRequest
 from fastapi.middleware.cors import CORSMiddleware
 
 from prompt_loader import load_prompt
 from llm_service import generate_structured, LLMError
 
+
 from schemas import (
     SummaryResponse,
     HeadlinesResponse,
-    SocialResponse
+    SocialResponse,
+    EditResponse,
+    CheckResponse
 )
 
 from database import get_session, create_db_and_tables
@@ -217,4 +220,57 @@ def generate_social_posts(request: AIRequest):
         raise HTTPException(
             status_code=502,
             detail=str(error)
+        )
+
+
+# AI Edit to Policy
+
+@app.post("/ai/edit", response_model=EditResponse)
+def edit_article(request: AIRequest):
+    try:
+        prompt = load_prompt(
+            "edit.txt",
+            request.article
+        )
+
+        result = generate_structured(
+            prompt,
+            EditResponse
+        )
+
+        return result
+
+    except LLMError as error:
+        print(f"Edit error: {error}")
+        raise HTTPException(
+            status_code=502,
+            detail="Failed to edit the article. Please try again."
+        )
+
+
+# AI Check Editorial Policy
+
+@app.post(
+    "/ai/check",
+    response_model=CheckResponse
+)
+def check_article(request: CheckRequest):
+    try:
+        prompt = load_prompt(
+            "check.txt",
+            article=request.article,
+            original_article=request.original_article
+        )
+
+        result = generate_structured(
+            prompt,
+            CheckResponse
+        )
+
+        return result
+
+    except LLMError:
+        raise HTTPException(
+            status_code=502,
+            detail="Failed to evaluate the article. Please try again."
         )

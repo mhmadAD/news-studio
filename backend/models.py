@@ -26,3 +26,7 @@ from pydantic import BaseModel, Field as PydanticField
 
 class AIRequest(BaseModel):
     article: str = PydanticField(min_length=1)
+
+class CheckRequest(BaseModel):
+    original_article: str = PydanticField(min_length=1)
+    article: str = PydanticField(min_length=1)

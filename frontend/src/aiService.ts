@@ -2,6 +2,7 @@ import type {
   AIAction,
   AIRequest,
   AIResponse,
+  CheckRequest,
 } from "./types";
 
 const API_URL = "http://127.0.0.1:8000";
@@ -10,10 +11,26 @@ const API_URL = "http://127.0.0.1:8000";
 
 export async function generateAI(
   action: AIAction,
-  article: string
+  article: string,
+  originalArticle?: string
 ): Promise<AIResponse> {
 
-  const request: AIRequest = { article };
+  let request: AIRequest | CheckRequest;
+
+  if (action === "check") {
+    if (!originalArticle?.trim()) {
+      throw new Error("Original article is required for evaluation.");
+    }
+
+    request = {
+      original_article: originalArticle,
+      article: article,
+    };
+  } else {
+    request = {
+      article: article,
+    };
+  }
 
   const response = await fetch(`${API_URL}/ai/${action}`, {
     method: "POST",
