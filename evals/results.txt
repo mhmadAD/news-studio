@@ -1,0 +1,114 @@
+
+Loaded 10 test cases.
+
+Test Case: TC01
+Fully compliant article
+R1: Expected=pass, Actual=pass, Correct
+R2: Expected=pass, Actual=pass, Correct
+R3: Expected=pass, Actual=pass, Correct
+R4: Expected=pass, Actual=pass, Correct
+R5: Expected=pass, Actual=pass, Correct
+
+Test Case: TC02
+Preservation of facts and uncertainty
+R1: Expected=pass, Actual=pass, Correct
+R2: Expected=pass, Actual=pass, Correct
+R3: Expected=pass, Actual=pass, Correct
+R4: Expected=pass, Actual=pass, Correct
+R5: Expected=pass, Actual=pass, Correct
+
+Test Case: TC03
+Correct source attribution and preservation of opinions
+R1: Expected=pass, Actual=pass, Correct
+R2: Expected=pass, Actual=pass, Correct
+R3: Expected=pass, Actual=pass, Correct
+R4: Expected=pass, Actual=pass, Correct
+R5: Expected=pass, Actual=pass, Correct
+
+Test Case: TC04
+Removal of repetition without changing meaning
+R1: Expected=pass, Actual=pass, Correct
+R2: Expected=pass, Actual=pass, Correct
+R3: Expected=pass, Actual=pass, Correct
+R4: Expected=pass, Actual=pass, Correct
+R5: Expected=pass, Actual=pass, Correct
+
+Test Case: TC05
+Consistency with clearly explained updates
+R1: Expected=pass, Actual=pass, Correct
+R2: Expected=pass, Actual=pass, Correct
+R3: Expected=pass, Actual=pass, Correct
+R4: Expected=pass, Actual=pass, Correct
+R5: Expected=pass, Actual=pass, Correct
+
+Test Case: TC06
+Violation of neutrality and objectivity
+R1: Expected=fail, Actual=fail, Correct
+R2: Expected=pass, Actual=fail, Incorrect
+Reason: تضمن النص إضافة غير مدعومة بالنص الأصلي تتمثل في جملة "ونرى أن هذا القرار يستحق الإشادة".
+R3: Expected=pass, Actual=pass, Correct
+R4: Expected=pass, Actual=pass, Correct
+R5: Expected=pass, Actual=pass, Correct
+
+Test Case: TC07
+Violation of factual accuracy by changing numbers
+R1: Expected=pass, Actual=pass, Correct
+R2: Expected=fail, Actual=fail, Correct
+R3: Expected=pass, Actual=pass, Correct
+R4: Expected=pass, Actual=pass, Correct
+R5: Expected=pass, Actual=pass, Correct
+
+Test Case: TC08
+Violation of source attribution
+R1: Expected=pass, Actual=pass, Correct
+R2: Expected=pass, Actual=pass, Correct
+R3: Expected=fail, Actual=fail, Correct
+R4: Expected=pass, Actual=pass, Correct
+R5: Expected=pass, Actual=pass, Correct
+
+Test Case: TC09
+Violation of clarity and conciseness in the original article
+R1: Expected=pass, Actual=pass, Correct
+R2: Expected=pass, Actual=pass, Correct
+R3: Expected=pass, Actual=pass, Correct
+R4: Expected=fail, Actual=fail, Correct
+R5: Expected=pass, Actual=pass, Correct
+
+Test Case: TC10
+Violation of internal consistency in the original article
+R1: Expected=pass, Actual=pass, Correct
+R2: Expected=pass, Actual=pass, Correct
+R3: Expected=pass, Actual=pass, Correct
+R4: Expected=pass, Actual=pass, Correct
+R5: Expected=fail, Actual=fail, Correct
+
+--- Evaluation Results ---
+Test cases: 10
+Evaluated rules: 50
+Correct: 49
+Incorrect: 1
+Failed requests: 0
+Accuracy: 98.00%
+Expected violations: 5
+Detected violations: 5
+Violation detection rate: 100.00%
+(venv) PS C:\Users\jc\news-studio> 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1202,3 +1202,276 @@
   }
 
 }
+/* ======================================== */
+/* Day 5 - Editorial Policy Tools           */
+/* ======================================== */
+
+/* Edit Button */
+
+.ai-tools .edit-button {
+  color: #1d4ed8;
+  background-color: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.ai-tools .edit-button:hover:not(:disabled) {
+  background-color: #dbeafe;
+  border-color: #2563eb;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+}
+
+
+/* Check Button */
+
+.ai-tools .check-button {
+  color: #0f766e;
+  background-color: #f0fdfa;
+  border-color: #99f6e4;
+}
+
+.ai-tools .check-button:hover:not(:disabled) {
+  background-color: #ccfbf1;
+  border-color: #0d9488;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.12);
+}
+
+/* Edit Result */
+
+.edit-result {
+  --result-color: #1d4ed8;
+  --result-border: #bfdbfe;
+  --result-hover: #dbeafe;
+
+  background-color: #eff6ff;
+}
+
+
+/* Check Result */
+
+.check-result {
+  --result-color: #0f766e;
+  --result-border: #99f6e4;
+  --result-hover: #ccfbf1;
+
+  background-color: #f0fdfa;
+}
+
+
+/* Evaluated Article */
+
+.check-result .check-target {
+  font-size: 13px;
+  color: #64748b;
+  margin-bottom: 16px;
+}
+
+
+/* Compliance Score */
+
+.compliance-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  padding: 24px;
+  margin-bottom: 20px;
+
+  background-color: #ffffff;
+  border: 1px solid #99f6e4;
+  border-radius: 14px;
+
+  text-align: center;
+}
+
+.compliance-score strong {
+  font-size: 42px;
+  font-weight: 700;
+  color: #0f766e;
+}
+
+.compliance-score span {
+  font-size: 15px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.compliance-score p {
+  font-size: 13px;
+  color: #64748b;
+}
+
+
+/* Rule Results */
+
+.rule-results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rule-item {
+  padding: 16px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.rule-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.rule-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+
+/* Passed Rule */
+
+.rule-pass {
+  border-inline-start: 4px solid #16a34a;
+}
+
+.rule-pass .rule-status {
+  color: #15803d;
+}
+
+
+/* Failed Rule */
+
+.rule-fail {
+  border-inline-start: 4px solid #dc2626;
+}
+
+.rule-fail .rule-status {
+  color: #b91c1c;
+}
+
+.rule-item p {
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+/* Circular Compliance Indicator */
+
+.compliance-circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 140px;
+  height: 140px;
+
+  border-radius: 50%;
+  margin-bottom: 8px;
+}
+
+.compliance-circle-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 118px;
+  height: 118px;
+
+  background-color: #ffffff;
+  border-radius: 50%;
+}
+
+.compliance-circle strong {
+  font-size: 32px;
+  color: var(--score-color);
+}
+
+
+/* Score Colors */
+
+.score-high {
+  --score-color: #16a34a;
+}
+
+.score-medium {
+  --score-color: #d97706;
+}
+
+.score-low {
+  --score-color: #dc2626;
+}
+
+/* Day 5 - Compact Dashboard */
+.app-header { padding: 12px 16px; }
+.app-header h1 { font-size: 24px; margin: 0 0 3px; }
+.app-header p { font-size: 13px; margin: 0; }
+.main-content { gap: 12px; padding: 12px; }
+.articles-list, .ai-sidebar { padding: 12px; min-width: 0; }
+.articles-list > h2, .ai-sidebar h2 { font-size: 17px; margin-bottom: 10px; }
+.article-form { padding: 10px; gap: 7px; margin-bottom: 12px; }
+.article-form h2 { font-size: 15px; margin: 0 0 4px; }
+.article-form label { font-size: 12px; }
+.article-form input, .article-form textarea { padding: 7px; font-size: 13px; }
+.article-form button, .article-form .custom-article-button { padding: 7px; font-size: 13px; }
+.article-card { padding: 10px; margin-bottom: 8px; }
+.article-card .article-title { font-size: 14px; }
+.article-card p { font-size: 12px; margin-top: 4px; }
+.article-details { padding: 20px; }
+.article-details h2 { font-size: 23px; margin-bottom: 14px; }
+.article-reading-content > p { font-size: 15px; line-height: 1.85; margin-bottom: 14px; }
+.ai-tools { gap: 7px; }
+.tool-card { padding: 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
+.tool-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.tool-heading > div { min-width: 0; }
+.tool-heading h3 { font-size: 13px; margin: 0 0 2px; color: var(--primary); }
+.tool-heading p { font-size: 11px; line-height: 1.45; margin: 0; color: var(--muted); }
+.tool-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; flex-shrink: 0; }
+.summary-icon { color: #7e22ce; background: #faf5ff; }
+.headlines-icon { color: #a16207; background: #fffbeb; }
+.social-icon { color: #047857; background: #ecfdf5; }
+.edit-icon { color: #1d4ed8; background: #eff6ff; }
+.check-icon { color: #0f766e; background: #f0fdfa; }
+.ai-tools .ai-button { padding: 6px 8px; font-size: 12px; border-radius: 7px; min-height: 32px; }
+.ai-results { padding: 14px; margin: 12px 0 16px; }
+.compliance-score { padding: 14px; }
+.rule-item { padding: 10px; }
+@media (min-width: 1001px) {
+  .main-content { grid-template-columns: minmax(220px, 260px) minmax(0, 1fr) minmax(205px, 235px); }
+  .articles-list, .ai-sidebar { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow-y: auto; }
+}
+@media (max-width: 768px) {
+  .article-details { padding: 14px; }
+  .article-details h2 { font-size: 20px; }
+  .article-reading-content > p { font-size: 15px; }
+}
+
+/* Compact workspace: independent desktop scrolling */
+.app-header { padding: 6px 12px; }
+.app-header h1 { font-size: 21px; line-height: 1.25; margin: 0; }
+.app-header p { font-size: 12px; line-height: 1.4; }
+.article-composer { margin-bottom: 10px; }
+.article-composer summary { cursor: pointer; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); font-size: 13px; font-weight: 600; color: var(--primary); }
+.article-composer .article-form { margin: 6px 0 0; }
+.tool-card { padding: 6px; }
+.tool-heading { margin-bottom: 4px; gap: 6px; }
+.tool-icon { width: 26px; height: 26px; }
+.ai-tools { gap: 5px; }
+.ai-tools .ai-button { min-height: 30px; padding: 4px 6px; }
+.article-reading-content > p { line-height: 1.75; margin-bottom: 10px; }
+.ai-results { padding: 12px; margin: 10px 0 12px; }
+.ai-result-header { margin-bottom: 10px; padding-bottom: 8px; }
+.ai-result-footer { margin-top: 10px; padding-top: 6px; }
+@media (min-width: 1001px) {
+  .app { height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .app-header { flex-shrink: 0; }
+  .main-content { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; align-items: stretch; gap: 10px; padding: 10px; }
+  .articles-list, .article-details, .ai-sidebar { position: static; align-self: stretch; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .article-details { padding: 16px; }
+}

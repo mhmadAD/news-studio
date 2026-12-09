@@ -18,6 +18,8 @@ import {
   Copy,
   CheckCircle,
   AlertCircle,
+  FilePenLine,
+  ShieldCheck,
 } from 'lucide-react'
 
 import {
@@ -38,6 +40,15 @@ function getSourceName(source: string): string {
   } catch {
     return source
   }
+}
+// Editorial Policy Rule Names
+
+const RULE_NAMES = {
+  R1: 'الحياد والموضوعية',
+  R2: 'الدقة في نقل الحقائق',
+  R3: 'إسناد المعلومات إلى مصادرها',
+  R4: 'الوضوح والإيجاز',
+  R5: 'الاتساق',
 }
 
 
@@ -136,6 +147,18 @@ function App() {
 
   const social = currentAIResults?.social
 
+  const editedText = currentAIResults?.edit
+
+  const checkResult = currentAIResults?.check
+
+  const passedRules = checkResult?.results.filter(
+    (rule) => rule.status === 'pass'
+  ).length ?? 0
+
+  const complianceScore = checkResult
+    ? (passedRules / checkResult.results.length) * 100
+    : null
+
 
   // Copy AI Results with Toast Notification
 
@@ -231,6 +254,8 @@ function App() {
 
     setReadingProgress(0)
 
+    document.querySelector('.article-details')?.scrollTo({ top: 0 })
+
     window.scrollTo({
       top: 0,
       behavior: 'instant',
@@ -260,14 +285,13 @@ function App() {
       }
 
       const rect = articleContent.getBoundingClientRect()
-
-      const articleTop = rect.top + window.scrollY
-
-      const articleBottom = rect.bottom + window.scrollY
-
-      const viewportHeight = window.innerHeight
-
-      const scrollPosition = window.scrollY
+      const panel = articleContent.closest<HTMLElement>('.article-details')
+      const desktop = window.matchMedia('(min-width: 1001px)').matches
+      const panelTop = desktop && panel ? panel.getBoundingClientRect().top + panel.clientTop : 0
+      const scrollPosition = desktop && panel ? panel.scrollTop : window.scrollY
+      const viewportHeight = desktop && panel ? panel.clientHeight : window.innerHeight
+      const articleTop = rect.top - panelTop + scrollPosition
+      const articleBottom = rect.bottom - panelTop + scrollPosition
 
       const startPosition = Math.max(
         articleTop - viewportHeight * 0.75,
@@ -286,7 +310,7 @@ function App() {
 
       if (readingDistance <= 0) {
 
-        progress = rect.bottom <= viewportHeight
+        progress = rect.bottom - panelTop <= viewportHeight
           ? 100
           : 0
 
@@ -343,6 +367,7 @@ function App() {
     if (articleDetails) {
 
       observer.observe(articleDetails)
+      articleDetails.addEventListener('scroll', updateReadingProgress, { passive: true })
 
     }
 
@@ -363,6 +388,7 @@ function App() {
         updateReadingProgress
       )
 
+      articleDetails?.removeEventListener('scroll', updateReadingProgress)
       observer.disconnect()
 
     }
@@ -571,10 +597,16 @@ function App() {
 
     try {
 
-      const result = await generateAI(
-        action,
-        articleText
-      )
+      const result = action === 'check'
+        ? await generateAI(
+            action,
+            editedText ?? articleText,
+            articleText
+          )
+        : await generateAI(
+            action,
+            articleText
+          )
 
       let newResult: AIResults
 
@@ -633,11 +665,37 @@ function App() {
           },
         }
 
-      } else {
-
-        throw new Error('Invalid AI response format')
-
       }
+
+      // Edit Response
+
+else if (
+  action === 'edit' &&
+  'edited_text' in result &&
+  typeof result.edited_text === 'string'
+) {
+  newResult = {
+    edit: result.edited_text,
+    check: undefined,
+  }
+}
+
+// Check Response
+
+else if (
+  action === 'check' &&
+  'results' in result &&
+  Array.isArray(result.results) &&
+  result.results.length === 5
+) {
+  newResult = {
+    check: result,
+  }
+} else {
+  throw new Error('Invalid AI response format')
+}
+
+   
 
 
       // Save Results for Current Article
@@ -733,7 +791,7 @@ function App() {
 
         <h1>News Studio</h1>
 
-        <p>مرحباً بكم في موقع الأخبار</p>
+        <p>منصة التحرير الإخباري الذكي</p>
 
       </header>
 
@@ -768,12 +826,14 @@ function App() {
 
             {/* Add or Process Article Form */}
 
+            <details className="article-composer">
+              <summary>إضافة أو معالجة مقال</summary>
             <form
               className="article-form"
               onSubmit={handleSubmit}
             >
 
-              <h2>إضافة أو معالجة مقال</h2>
+
 
 
               <label htmlFor="title">
@@ -815,7 +875,7 @@ function App() {
                     body: e.target.value,
                   })
                 }
-                rows={5}
+                rows={3}
                 disabled={submitting}
                 required
               />
@@ -909,6 +969,7 @@ function App() {
               )}
 
             </form>
+            </details>
 
 
             {/* Articles List */}
@@ -1299,6 +1360,143 @@ function App() {
                   </section>
 
                 )}
+                {/* AI Edit Result */}
+
+{editedText && (
+
+  <section className="ai-results edit-result">
+
+    <div className="ai-result-header">
+
+      <h3>
+        <FilePenLine size={22} />
+        المقال المحرر وفق السياسة
+      </h3>
+
+      <button
+        className="ai-copy-button"
+        type="button"
+        onClick={() => copyText(editedText)}
+      >
+        <Copy size={15} />
+        نسخ
+      </button>
+
+    </div>
+
+    <p>{editedText}</p>
+
+    <div className="ai-result-footer">
+      تم التحرير بواسطة الذكاء الاصطناعي
+    </div>
+
+  </section>
+
+)}
+{/* AI Check Result */}
+
+{checkResult && (
+
+  <section className="ai-results check-result">
+
+    <div className="ai-result-header">
+
+      <h3>
+        <ShieldCheck size={22} />
+        نتائج فحص الالتزام
+      </h3>
+
+    </div>
+
+    <p className="check-target">
+      {editedText
+        ? 'تم تقييم المقال المحرر'
+        : 'تم تقييم المقال الأصلي'}
+    </p>
+
+    {/* Compliance Score */}
+
+    <div className="compliance-score">
+
+      <div
+  className={`compliance-circle ${
+    complianceScore === 100
+      ? 'score-high'
+      : (complianceScore ?? 0) >= 60
+        ? 'score-medium'
+        : 'score-low'
+  }`}
+  style={{
+    background: `conic-gradient(
+      var(--score-color) ${complianceScore ?? 0}%,
+      #e2e8f0 0
+    )`,
+  }}
+>
+  <div className="compliance-circle-inner">
+    <strong>{complianceScore}%</strong>
+  </div>
+</div>
+
+      <span>
+        نسبة الالتزام بالسياسة التحريرية
+      </span>
+
+      <p>
+        اجتاز المقال {passedRules} من أصل{' '}
+        {checkResult.results.length} قواعد
+      </p>
+
+    </div>
+
+    {/* Individual Rule Results */}
+
+    <div className="rule-results">
+
+      {checkResult.results.map((rule) => (
+
+        <div
+          className={`rule-item rule-${rule.status}`}
+          key={rule.rule_id}
+        >
+
+          <div className="rule-header">
+
+            <strong>
+  {rule.rule_id} — {RULE_NAMES[rule.rule_id]}
+</strong>
+
+            <span className="rule-status">
+
+              {rule.status === 'pass' ? (
+                <CheckCircle size={18} />
+              ) : (
+                <AlertCircle size={18} />
+              )}
+
+              {rule.status === 'pass'
+                ? 'Pass'
+                : 'Fail'}
+
+            </span>
+
+          </div>
+
+          <p>{rule.reason}</p>
+
+        </div>
+
+      ))}
+
+    </div>
+
+    <div className="ai-result-footer">
+      تم التقييم بواسطة الذكاء الاصطناعي
+    </div>
+
+  </section>
+
+)}
 
 
                 {/* Article Content with Reading Progress Reference */}
@@ -1394,71 +1592,60 @@ function App() {
               <section className="ai-tools">
 
 
-                {/* Summary Button */}
-
-                <div className="ai-action">
-
-                  <button
-                    className="ai-button summary-button"
-                    type="button"
-                    onClick={() => handleAI('summary')}
-                    disabled={aiLoading !== null}
-                  >
-
-                    <Sparkles size={17} />
-
-                    {aiLoading === 'summary'
-                      ? 'جاري التلخيص...'
-                      : 'ملخص ذكي'}
-
+                <div className="ai-action tool-card">
+                  <div className="tool-heading">
+                    <span className="tool-icon summary-icon"><Sparkles size={18} /></span>
+                    <div><h3>الملخص الذكي</h3><p>اختصار المقال إلى جملتين.</p></div>
+                  </div>
+                  <button className="ai-button summary-button" type="button"
+                    onClick={() => handleAI('summary')} disabled={aiLoading !== null}>
+                    {aiLoading === 'summary' ? 'جاري التنفيذ...' : 'توليد الملخص'}
                   </button>
-
                 </div>
 
-
-                {/* Headlines Button */}
-
-                <div className="ai-action">
-
-                  <button
-                    className="ai-button headlines-button"
-                    type="button"
-                    onClick={() => handleAI('headlines')}
-                    disabled={aiLoading !== null}
-                  >
-
-                    <Zap size={17} />
-
-                    {aiLoading === 'headlines'
-                      ? 'جاري توليد العناوين...'
-                      : 'توليد العناوين'}
-
+                <div className="ai-action tool-card">
+                  <div className="tool-heading">
+                    <span className="tool-icon headlines-icon"><Zap size={18} /></span>
+                    <div><h3>العناوين البديلة</h3><p>اقتراح ثلاثة عناوين.</p></div>
+                  </div>
+                  <button className="ai-button headlines-button" type="button"
+                    onClick={() => handleAI('headlines')} disabled={aiLoading !== null}>
+                    {aiLoading === 'headlines' ? 'جاري التنفيذ...' : 'توليد العناوين'}
                   </button>
-
                 </div>
 
-
-                {/* Social Media Button */}
-
-                <div className="ai-action">
-
-                  <button
-                    className="ai-button social-button"
-                    type="button"
-                    onClick={() => handleAI('social')}
-                    disabled={aiLoading !== null}
-                  >
-
-                    <Share2 size={17} />
-
-                    {aiLoading === 'social'
-                      ? 'جاري توليد المنشورات...'
-                      : 'منشورات اجتماعية'}
-
+                <div className="ai-action tool-card">
+                  <div className="tool-heading">
+                    <span className="tool-icon social-icon"><Share2 size={18} /></span>
+                    <div><h3>التواصل الاجتماعي</h3><p>منشورات لفيسبوك وX وإنستغرام.</p></div>
+                  </div>
+                  <button className="ai-button social-button" type="button"
+                    onClick={() => handleAI('social')} disabled={aiLoading !== null}>
+                    {aiLoading === 'social' ? 'جاري التنفيذ...' : 'توليد المنشورات'}
                   </button>
-
                 </div>
 
+                <div className="ai-action tool-card">
+                  <div className="tool-heading">
+                    <span className="tool-icon edit-icon"><FilePenLine size={18} /></span>
+                    <div><h3>التحرير وفق السياسة</h3><p>تحرير النص وفق القواعد الخمس.</p></div>
+                  </div>
+                  <button className="ai-button edit-button" type="button"
+                    onClick={() => handleAI('edit')} disabled={aiLoading !== null}>
+                    {aiLoading === 'edit' ? 'جاري التنفيذ...' : 'تحرير المقال'}
+                  </button>
+                </div>
+
+                <div className="ai-action tool-card">
+                  <div className="tool-heading">
+                    <span className="tool-icon check-icon"><ShieldCheck size={18} /></span>
+                    <div><h3>فحص الالتزام</h3><p>تقييم القواعد وبيان الأسباب.</p></div>
+                  </div>
+                  <button className="ai-button check-button" type="button"
+                    onClick={() => handleAI('check')} disabled={aiLoading !== null}>
+                    {aiLoading === 'check' ? 'جاري التنفيذ...' : 'فحص المقال'}
+                  </button>
+                </div>
 
                 {/* AI Loading Message */}
 
