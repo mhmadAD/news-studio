@@ -38,3 +38,5 @@
 - I kept my original expected results instead of changing them after the evaluation.
 - I added instructions to treat article content as untrusted data to reduce the risk of prompt injection.
 - I saved the actual evaluation results in a separate file to make them easier to review.
+
+- [Day 5 — Editorial Policy, Edit Feature & Evaluation](https://github.com/mhmadAD/news-studio/pull/5)
