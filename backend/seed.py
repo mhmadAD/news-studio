@@ -1,5 +1,3 @@
-
-
 import json
 from datetime import timezone
 from sqlmodel import Session, select
@@ -13,7 +11,16 @@ def seed_database():
     with open("data/articles.json", encoding="utf-8") as file:
         articles = json.load(file)
 
+    valid_sources = {item["source"] for item in articles}
+
     with Session(engine) as session:
+
+        db_articles = session.exec(select(Article)).all()
+
+        for article in db_articles:
+            if article.source not in valid_sources:
+                print("Extra article:", article.id, article.title)
+
         for item in articles:
             existing = session.exec(
                 select(Article).where(
@@ -31,6 +38,11 @@ def seed_database():
 
                 session.add(article)
 
+            else:
+                existing.title = item["title"]
+                existing.body = item["body"]
+                session.add(existing)
+
         session.commit()
 
     print("Database seeded successfully!")
@@ -38,3 +50,4 @@ def seed_database():
 
 if __name__ == "__main__":
     seed_database()
+    
