@@ -46,3 +46,4 @@
 - I used Vite Preview to run the built frontend for local testing.
 - I excluded sensitive files and the database backup from Git and Docker Build Context.
 - I chose Docker as the main way to run the project so other developers do not need to install Python, Node.js, or PostgreSQL separately.
+- [Day 6 — Run Full Project with Docker Compose](https://github.com/mhmadAD/news-studio/pull/6)

@@ -588,3 +588,4 @@ I containerized the application so that the frontend, backend and database can r
 - [Day 3 - Artificial Intelligence and Machine Learning](https://github.com/mhmadAD/news-studio/pull/3)
 - [Day 4 - Prompt Engineering and API Integration](https://github.com/mhmadAD/news-studio/pull/4)
 - [Day 5 - Editorial Policy, Edit Feature and Evaluation](https://github.com/mhmadAD/news-studio/pull/5)
+- [Day 6 - Git and Docker](https://github.com/mhmadAD/news-studio/pull/6)
