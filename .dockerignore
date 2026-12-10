@@ -1,0 +1,11 @@
+.git
+**/venv/
+**/.venv/
+**/__pycache__/
+**/*.pyc
+**/.env
+**/*.db
+**/node_modules/
+**/dist/
+# Database backup
+backup.sql
