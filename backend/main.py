@@ -7,7 +7,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from prompt_loader import load_prompt
 from llm_service import generate_structured, LLMError
-
+from ml_service import classify_article
+from models import ClassificationRequest
+from schemas import ClassificationResponse
 
 from schemas import (
     SummaryResponse,
@@ -274,3 +276,8 @@ def check_article(request: CheckRequest):
             status_code=502,
             detail="Failed to evaluate the article. Please try again."
         )
+
+
+@app.post("/ml/classify", response_model=ClassificationResponse)
+def classify(request: ClassificationRequest):
+    return classify_article(request.title, request.body)

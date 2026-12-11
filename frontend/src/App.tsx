@@ -10,8 +10,12 @@ import type {
 } from './types'
 
 import { generateAI } from './aiService'
+import ArticleClassification from './ArticleClassification'
+import ArticleComparison from './ArticleComparison'
 
 import {
+  Newspaper,
+  Search,
   Sparkles,
   Zap,
   Share2,
@@ -59,6 +63,11 @@ function App() {
   const navigate = useNavigate()
 
   const [articles, setArticles] = useState<Article[]>([])
+  const [search, setSearch] = useState('')
+  const [view, setView] = useState<AIAction | 'article' | 'compare'>('article')
+  const filteredArticles = articles.filter(article =>
+    `${article.title} ${article.source}`.toLowerCase().includes(search.trim().toLowerCase())
+  )
 
   const selectedArticle = articles.find(
     (article) => article.id === Number(id)
@@ -253,6 +262,7 @@ function App() {
   useEffect(() => {
 
     setReadingProgress(0)
+    setView('article')
 
     document.querySelector('.article-details')?.scrollTo({ top: 0 })
 
@@ -393,7 +403,7 @@ function App() {
 
     }
 
-  }, [activeArticle, currentAIResults])
+  }, [activeArticle, currentAIResults, view])
 
 
   // Add Article to Database
@@ -587,6 +597,8 @@ function App() {
 
     const articleText = activeArticle.body
 
+    setView(action)
+    document.querySelector('.article-details')?.scrollTo({ top: 0 })
     setAiLoading(action)
 
     setAiErrors((previousErrors) => ({
@@ -736,7 +748,7 @@ else if (
 
       {/* Reading Progress Bar */}
 
-      {activeArticle && (
+      {activeArticle && view === 'article' && (
 
         <div
           className="reading-progress-container"
@@ -789,9 +801,8 @@ else if (
 
       <header className="app-header">
 
-        <h1>News Studio</h1>
-
-        <p>منصة التحرير الإخباري الذكي</p>
+        <div className="brand"><span className="brand-icon"><Newspaper size={26} /></span><div><h1>News Studio</h1><p>منصة التحرير الإخباري الذكي</p></div></div>
+        <div className="header-label">مساحة العمل التحريرية <span>AI</span></div>
 
       </header>
 
@@ -814,6 +825,7 @@ else if (
 
       ) : (
 
+        <><div className="workspace-stats"><div><Newspaper size={19}/><strong>{articles.length}</strong><span>مقال متاح</span></div><div><Sparkles size={19}/><strong>5</strong><span>أدوات ذكية</span></div><div><ShieldCheck size={19}/><strong>{Object.keys(RULE_NAMES).length}</strong><span>قواعد تحريرية</span></div></div>
         <main className="main-content">
 
 
@@ -821,7 +833,8 @@ else if (
 
           <aside className="articles-list">
 
-            <h2>المقالات ({articles.length})</h2>
+            <h2>مكتبة المقالات <span className="article-count">{articles.length}</span></h2>
+            <label className="search-box"><Search size={17}/><input aria-label="البحث عن مقال" placeholder="ابحث بالعنوان أو المصدر" value={search} onChange={e => setSearch(e.target.value)}/></label>
 
 
             {/* Add or Process Article Form */}
@@ -974,7 +987,8 @@ else if (
 
             {/* Articles List */}
 
-            {articles.map((article) => (
+            {filteredArticles.length === 0 && <p className="empty-search">لا توجد مقالات مطابقة.</p>}
+            {filteredArticles.map((article) => (
 
               <div
                 className={`article-card ${
@@ -1031,7 +1045,23 @@ else if (
 
               <>
 
+                <div className="article-kicker">مساحة التحرير / {selectedArticle ? getSourceName(selectedArticle.source) : 'مقال مؤقت'}</div>
                 <h2>{activeArticle.title}</h2>
+                <ArticleClassification
+                  key={JSON.stringify([activeKey, activeArticle.title, activeArticle.body])}
+                  title={activeArticle.title}
+                  body={activeArticle.body}
+                />
+                <div className="workspace-tabs" role="group" aria-label="عرض المقال والنتائج">
+                  {([
+                    ['article', 'الأصل'], ['summary', 'الملخص'], ['headlines', 'العناوين'], ['social', 'المنشورات'], ['edit', 'التحرير'], ['compare', 'المقارنة'], ['check', 'الفحص']
+                  ] as const).map(([key, label]) => (
+                    <button key={key} type="button" aria-pressed={view === key} className={view === key ? 'selected' : ''} disabled={key === 'compare' && !editedText} onClick={() => { setView(key); document.querySelector('.article-details')?.scrollTo({top: 0}) }}>
+                      {label}{key === 'compare' ? editedText && <span className="result-dot"/> : key !== 'article' && currentAIResults?.[key] && <span className="result-dot"/>}
+                    </button>
+                  ))}
+                </div>
+                {view !== 'article' && view !== 'compare' && !currentAIResults?.[view] && <div className="result-placeholder"><Sparkles size={28}/><h3>{aiLoading === view ? 'جاري معالجة المقال...' : 'النتيجة غير متاحة بعد'}</h3><p>{aiLoading === view ? 'يرجى الانتظار حتى انتهاء الطلب.' : 'استخدم أداة التحرير المناسبة لتوليد النتيجة.'}</p></div>}
 
 
                 {/* Temporary Article Notice */}
@@ -1052,7 +1082,7 @@ else if (
 
                 {/* AI Summary Result */}
 
-                {summary && (
+                {view === 'summary' && summary && (
 
                   <section className="ai-results summary-result">
 
@@ -1098,7 +1128,7 @@ else if (
 
                 {/* AI Headlines Result */}
 
-                {headlines && headlines.length > 0 && (
+                {view === 'headlines' && headlines && headlines.length > 0 && (
 
                   <section className="ai-results headlines-result">
 
@@ -1188,7 +1218,7 @@ else if (
 
                 {/* AI Social Media Result */}
 
-                {social && (
+                {view === 'social' && social && (
 
                   <section className="ai-results social-result">
 
@@ -1362,7 +1392,7 @@ else if (
                 )}
                 {/* AI Edit Result */}
 
-{editedText && (
+{view === 'edit' && editedText && (
 
   <section className="ai-results edit-result">
 
@@ -1393,9 +1423,18 @@ else if (
   </section>
 
 )}
+{/* Article Comparison Result */}
+{view === 'compare' && editedText && (
+  <ArticleComparison
+    key={activeKey}
+    original={activeArticle.body}
+    edited={editedText}
+  />
+)}
+
 {/* AI Check Result */}
 
-{checkResult && (
+{view === 'check' && checkResult && (
 
   <section className="ai-results check-result">
 
@@ -1499,6 +1538,7 @@ else if (
 )}
 
 
+                {view === 'article' && <>
                 {/* Article Content with Reading Progress Reference */}
 
                 <div
@@ -1538,6 +1578,7 @@ else if (
                 )}
 
 
+                </>}
                 {/* Close Article Button */}
 
                 <button
@@ -1684,7 +1725,7 @@ else if (
 
           )}
 
-        </main>
+        </main></>
 
       )}
 

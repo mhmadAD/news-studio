@@ -1,0 +1,116 @@
+/* Classification Card */
+
+.classification-card {
+  margin: 12px 0 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* Expand and Collapse Button */
+
+.classification-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 45px;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  color: #172e46;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.classification-toggle:hover {
+  background: #eef2ff;
+}
+
+.classification-toggle:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+
+.classification-toggle > svg:first-child {
+  color: #2563eb;
+  flex-shrink: 0;
+}
+
+/* Predicted Category */
+
+.classification-category {
+  margin-inline-start: auto;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+/* Expanded Details */
+
+.classification-details {
+  padding: 14px 16px;
+  border-top: 1px solid #e2e8f0;
+  animation: classificationFade 0.2s ease;
+}
+
+.classification-item {
+  margin-bottom: 12px;
+}
+
+.classification-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 5px;
+  font-size: 12px;
+  color: #475569;
+}
+
+/* Probability Bars */
+
+.classification-track {
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.classification-fill {
+  height: 100%;
+  border-radius: 20px;
+  transition: width 0.4s ease;
+}
+
+/* Model Information */
+
+.classification-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.classification-footer small {
+  font-size: 11px;
+}
+
+@keyframes classificationFade {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

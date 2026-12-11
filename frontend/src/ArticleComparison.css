@@ -1,0 +1,144 @@
+.comparison-card {
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  margin: 16px 0;
+}
+
+/* Header */
+
+.comparison-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  color: #172e46;
+}
+
+.comparison-header svg {
+  color: #2563eb;
+}
+
+.comparison-header h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.comparison-header > span {
+  margin-inline-start: auto;
+  color: #64748b;
+  font-size: 12px;
+}
+
+/* Tabs */
+
+.comparison-tabs {
+  display: flex;
+  gap: 5px;
+  padding: 5px;
+  background: #f1f5f9;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.comparison-card .comparison-tabs button {
+  flex: 1;
+  padding: 9px 6px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #64748b;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.comparison-card .comparison-tabs button.selected {
+  background: #ffffff;
+  color: #172e46;
+  font-weight: 700;
+  box-shadow: 0 2px 5px #0000000d;
+}
+
+/* Statistics */
+
+.comparison-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 12px;
+}
+
+.comparison-added-count {
+  background: #dcfce7;
+  color: #166534;
+  padding: 5px 12px;
+  border-radius: 7px;
+}
+
+.comparison-removed-count {
+  background: #fee2e2;
+  color: #991b1b;
+  padding: 5px 12px;
+  border-radius: 7px;
+}
+
+/* Article Text */
+
+.comparison-content {
+  padding: 18px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  line-height: 2.2;
+  font-size: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Added Text */
+
+.comparison-added {
+  background: #dcfce7;
+  color: #166534;
+  border-radius: 3px;
+}
+
+/* Removed Text */
+
+.comparison-removed {
+  background: #fee2e2;
+  color: #991b1b;
+  text-decoration: line-through;
+  border-radius: 3px;
+}
+
+.comparison-unchanged {
+  color: #334155;
+}
+
+/* No Changes */
+
+.comparison-no-changes {
+  padding: 10px;
+  margin-bottom: 12px;
+  background: #f0fdf4;
+  color: #166534;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* Footer */
+
+.comparison-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 11px;
+}

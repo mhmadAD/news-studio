@@ -8,6 +8,7 @@ COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ .
 COPY policy/ /app/policy/
+COPY ml/classifier.joblib /app/ml/classifier.joblib
 #تحديد المنفذ وأمر التشغيل
 EXPOSE 8000
 CMD ["fastapi", "run", "main.py", "--host", "0.0.0.0", "--port", "8000"]
