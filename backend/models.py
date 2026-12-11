@@ -30,3 +30,7 @@ class AIRequest(BaseModel):
 class CheckRequest(BaseModel):
     original_article: str = PydanticField(min_length=1)
     article: str = PydanticField(min_length=1)
+
+class ClassificationRequest(BaseModel):
+    title: str
+    body: str

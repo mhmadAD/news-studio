@@ -1,12 +1,29 @@
 # News Studio
 
-A simple web application for Arabic news articles using FastAPI, SQLModel, PostgreSQL, React, TypeScript, Vite and Docker.
+An Arabic news editorial workspace using FastAPI, SQLModel, PostgreSQL, React, TypeScript, Vite and Docker.
 
 I collected 15 Arabic articles and saved them in a JSON file.
 
 The project also includes machine learning for article classification and AI-powered editorial tools using Google Gemini API.
 
 The AI tools support article summarization, headline generation, social media content generation, editorial policy-based editing, and article evaluation.
+
+## Screenshot
+
+![News Studio editorial dashboard](docs/screenshot.png)
+
+## Project Architecture
+
+```mermaid
+flowchart LR
+    UI[React + TypeScript] --> API[FastAPI]
+    API --> DB[(PostgreSQL)]
+    API --> ML[TF-IDF + Logistic Regression]
+    API --> AI[Gemini API]
+    UI --> DIFF[Local Smart Diff]
+```
+
+Docker Compose runs the frontend, backend and database together. The trained classifier runs inside the backend. Smart Diff runs in the browser.
 
 ## Running with Docker
 
@@ -27,11 +44,7 @@ git clone https://github.com/mhmadAD/news-studio.git
 cd news-studio
 ```
 
-Until the Day 6 pull request is merged, use the `day6-docker` branch:
-
-```powershell
-git switch day6-docker
-```
+The final version is intended to run from `main` after the Day 6 and Day 7 changes are merged.
 
 ### 2. Configure environment variables
 
@@ -152,6 +165,10 @@ Pydantic is used to validate the request and response data.
 Invalid request data returns HTTP 422.
 
 AI service errors return HTTP 502.
+
+### Machine Learning Endpoint
+
+- `POST /ml/classify` - Predict the article category from its title and body and return probabilities for Politics, Sports and Technology.
 
 ## Frontend Features
 
@@ -572,6 +589,44 @@ I containerized the application so that the frontend, backend and database can r
 - The ML notebook and evaluation script are separate from the three Compose services.
 - The Docker setup was tested on my machine; a fresh installation on another machine has not yet been verified.
 
+## Polish and Demo - Day 7
+
+### Article Classification
+
+I connected the Day 3 classifier to the application. The trained Logistic Regression model and TF-IDF vectorizer are saved in `ml/classifier.joblib`. The backend loads this artifact rather than training the model for each request. The Docker image includes the artifact. The frontend displays the predicted category and class probabilities. These probabilities are estimates, not measured accuracy.
+
+### Smart Diff
+
+I added a comparison tab using the `diff` library. Added text is highlighted in green and removed text in red. The user can switch between the comparison, original text and edited text. The word counts are approximate, and an unchanged article can correctly show zero changes. This feature runs locally without an additional AI request.
+
+### Technical Decisions and Reasons
+
+- Keep prompts separate from API code to make instructions easier to update.
+- Use structured JSON and Pydantic to validate response formats.
+- Compare original and edited text during policy checks to help preserve facts and sources.
+- Split training and testing data before fitting TF-IDF to avoid data leakage.
+- Reuse Logistic Regression and the saved vectorizer instead of retraining at runtime. Both tested models achieved the same accuracy on the small test set.
+- Perform text comparison in the browser to avoid additional API calls.
+- Use a named PostgreSQL volume to preserve articles between container restarts.
+- Prioritize local reliability and documentation over optional online deployment.
+
+### Final Testing and Limitations
+
+All three Docker services started successfully, with PostgreSQL healthy. The final frontend test produced results for all five AI tools on a selected article, and the classifier displayed its category. The policy check returned five passed rules for that article. Some earlier AI requests were slow or returned HTTP 502; subsequent requests succeeded. The exact cause of the intermittent failures was not established. The current configuration uses a 120-second timeout. The earlier evaluation results above are from Day 5, not a new Day 7 evaluation. The application is intended for local demonstration; online deployment was deferred.
+
+### Demo Plan (10–15 minutes)
+
+| Time | Demonstration |
+|---|---|
+| 0–2 min | Introduce the project, architecture and article library. |
+| 2–4 min | Open an article, show classification and generate a summary. |
+| 4–6 min | Generate headlines and social media posts. |
+| 6–9 min | Edit an article and show Smart Diff. |
+| 9–12 min | Check the article against the five editorial rules. |
+| 12–15 min | Present the saved evaluation results, limitations and lessons learned. |
+
+AI responses may take longer than expected, so prepare previously generated results as a backup for the demo.
+
 ## Daily Learning Notes
 
 - [Day 1 - Backend and API](notes/day1.md)
@@ -580,6 +635,7 @@ I containerized the application so that the frontend, backend and database can r
 - [Day 4 - Prompt Engineering and API Integration](notes/day4.md)
 - [Day 5 - Editorial Policy, Edit Feature and Evaluation](notes/day5.md)
 - [Day 6 - Git and Docker](notes/day6.md)
+- [Day 7 - Polish & Demo](notes/day7.md)
 
 ## Pull Requests
 

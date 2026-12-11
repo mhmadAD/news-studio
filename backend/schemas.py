@@ -51,3 +51,7 @@ class CheckResponse(BaseModel):
             raise ValueError("Each rule must appear exactly once.")
 
         return self
+
+class ClassificationResponse(BaseModel):
+    category: str
+    probabilities: dict[str, float]

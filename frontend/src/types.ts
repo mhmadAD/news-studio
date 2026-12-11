@@ -87,3 +87,10 @@ export type AIResults = {
   edit?: string;
   check?: CheckResponse;
 };
+
+export type ArticleCategory = "Politics" | "Sports" | "Technology";
+
+export interface ClassificationResponse {
+  category: ArticleCategory;
+  probabilities: Record<ArticleCategory, number>;
+}
