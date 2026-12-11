@@ -1,6 +1,6 @@
 # News Studio
 
-A simple web application for Arabic news articles using FastAPI, SQLModel, SQLite, React, TypeScript and Vite.
+A simple web application for Arabic news articles using FastAPI, SQLModel, PostgreSQL, React, TypeScript, Vite and Docker.
 
 I collected 15 Arabic articles and saved them in a JSON file.
 
@@ -8,32 +8,53 @@ The project also includes machine learning for article classification and AI-pow
 
 The AI tools support article summarization, headline generation, social media content generation, editorial policy-based editing, and article evaluation.
 
-## How to run
+## Running with Docker
 
-### Backend
+### Requirements
 
-Go to the backend folder:
+- Git and Docker with Docker Compose v2 (Docker Desktop on Windows).
+- Docker must be running.
+- Internet access to download images and dependencies.
+- A valid Gemini API key for AI features.
+- Ports 8000 and 5173 must be available.
 
-```powershell
-cd backend
-```
+Python, Node.js and PostgreSQL do not need to be installed locally to run the application with Docker.
 
-Create and activate the virtual environment:
-
-```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-```
-
-Install the requirements:
+### 1. Clone the repository
 
 ```powershell
-pip install -r requirements.txt
+git clone https://github.com/mhmadAD/news-studio.git
+cd news-studio
 ```
 
-### Gemini API Configuration
+Until the Day 6 pull request is merged, use the `day6-docker` branch:
 
-Create a `.env` file inside the backend folder and add the following:
+```powershell
+git switch day6-docker
+```
+
+### 2. Configure environment variables
+
+From the project root, create the two environment files (for a fresh clone):
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item backend/.env.example backend/.env
+```
+
+On Linux or macOS, use `cp` instead of `Copy-Item`.
+
+Edit the root `.env` file:
+
+```env
+POSTGRES_DB=news_studio
+POSTGRES_USER=news_admin
+POSTGRES_PASSWORD=replace_with_your_own_password
+```
+
+Choose your own strong password using letters and numbers to avoid URL-encoding issues in the database connection string.
+
+Edit `backend/.env`:
 
 ```env
 LLM_API_KEY=your_api_key_here
@@ -41,57 +62,48 @@ LLM_MODEL=gemini-3.5-flash
 LLM_TIMEOUT=120
 ```
 
-You can create an API key using Google AI Studio:
+Replace the API key placeholder with your own valid key for AI features. Use a model available to your account. The timeout is in seconds.
 
-https://aistudio.google.com/api-keys
+Both `.env` files are excluded from Git and the Docker build context. Never commit real credentials. Do not overwrite existing environment files when updating an existing installation.
 
-The `.env` file is included in `.gitignore` to prevent uploading the API key to GitHub.
-
-Never share your real API key or commit it to GitHub.
-
-### Database
-
-Add the articles to the database:
+### 3. Build and start the application
 
 ```powershell
-python seed.py
+docker compose up -d --build
 ```
 
-Run the server:
+This builds the backend and frontend images, starts PostgreSQL, and starts the application services. Check their status:
 
 ```powershell
-fastapi dev main.py
+docker compose ps
 ```
 
-Backend URL:
-
-http://127.0.0.1:8000
-
-### Frontend
-
-Open a new terminal from the main project folder:
+### 4. Seed the database on the first run
 
 ```powershell
-cd frontend
+docker compose exec backend python seed.py
 ```
 
-Install the dependencies:
+This loads the 15 Arabic articles from the JSON dataset. Seeding is a separate step; it does not run automatically when the services start.
 
-```powershell
-npm install
-```
+### 5. Open the application
 
-Run the frontend:
+- Frontend: http://localhost:5173
+- Backend API: http://127.0.0.1:8000
+- Swagger UI: http://127.0.0.1:8000/docs
 
-```powershell
-npm run dev
-```
+### 6. Manage the services
 
-Open the application:
+| Command | Purpose |
+|---|---|
+| `docker compose stop` | Stop the services without removing containers. |
+| `docker compose start` | Start existing stopped containers. |
+| `docker compose down` | Remove containers and the project network while keeping the named database volume. |
+| `docker compose up -d` | Start the project again. |
+| `docker compose up -d --build` | Rebuild and start after code changes. |
+| `docker compose logs -f` | View service logs. |
 
-http://localhost:5173
-
-Both the backend and frontend must be running.
+PostgreSQL data is stored in the named `postgres_data` volume. Do not use `docker compose down -v` unless you intend to delete the database volume and its data.
 
 ## Endpoints
 
@@ -208,7 +220,7 @@ I also tested article loading, article details, error handling, adding articles 
 - Tested an indirect prompt injection attempt.
 - Evaluated the Check feature using 10 test cases.
 
-To build the frontend, run the following command inside the frontend folder:
+For local frontend development with Node.js and dependencies installed, the frontend can also be built using the following command inside the frontend folder:
 
 ```powershell
 npm run build
@@ -422,10 +434,12 @@ The script then compares the model's actual results with my expected results to 
 
 Make sure the backend is running.
 
-Open a new terminal from the main project folder and activate the backend virtual environment:
+For a local evaluation run, Python and the backend dependencies must be installed separately. From the project root, create the backend virtual environment if it does not already exist, then activate it and install the requirements:
 
 ```powershell
+python -m venv backend/venv
 .\backend\venv\Scripts\Activate.ps1
+python -m pip install -r backend/requirements.txt
 ```
 
 Run the evaluation script:
@@ -526,6 +540,38 @@ This test is separate from the 10 evaluation test cases.
 - A successful prompt injection test does not guarantee protection against all prompt injection attempts.
 - AI-generated content should be reviewed before publication.
 
+## Docker and PostgreSQL - Day 6
+
+I containerized the application so that the frontend, backend and database can run together using Docker Compose.
+
+### Implementation
+
+- Created `backend/Dockerfile` using Python 3.12.
+- Created `frontend/Dockerfile` using Node.js 26, `npm ci`, and `npm run build`.
+- Replaced SQLite with PostgreSQL 16 and added the Psycopg driver.
+- Configured the database connection using `DATABASE_URL`.
+- Used a PostgreSQL health check so the backend waits for the database to be ready.
+- Configured a named volume to keep database data when containers are removed and recreated.
+- Added `.env.example` and `backend/.env.example` without real credentials.
+- Excluded secrets, local dependencies, temporary files and the database backup from Git or the Docker build context as appropriate.
+- Merged the previous five pull requests into main before starting Day 6.
+
+### Docker Testing
+
+- Successfully built both application images and started all three services.
+- Confirmed that PostgreSQL was healthy and the backend connected to it.
+- Loaded and displayed all 15 articles in the frontend.
+- Verified that article data remained after removing and recreating the containers.
+- Tested the application and AI features through the Dockerized frontend.
+
+### Limitations
+
+- The frontend uses Vite Preview for local testing, not a production web server.
+- The initial database seeding requires a separate command.
+- AI features require valid provider configuration and API availability.
+- The ML notebook and evaluation script are separate from the three Compose services.
+- The Docker setup was tested on my machine; a fresh installation on another machine has not yet been verified.
+
 ## Daily Learning Notes
 
 - [Day 1 - Backend and API](notes/day1.md)
@@ -533,6 +579,7 @@ This test is separate from the 10 evaluation test cases.
 - [Day 3 - Artificial Intelligence and Machine Learning](notes/day3.md)
 - [Day 4 - Prompt Engineering and API Integration](notes/day4.md)
 - [Day 5 - Editorial Policy, Edit Feature and Evaluation](notes/day5.md)
+- [Day 6 - Git and Docker](notes/day6.md)
 
 ## Pull Requests
 
@@ -541,3 +588,4 @@ This test is separate from the 10 evaluation test cases.
 - [Day 3 - Artificial Intelligence and Machine Learning](https://github.com/mhmadAD/news-studio/pull/3)
 - [Day 4 - Prompt Engineering and API Integration](https://github.com/mhmadAD/news-studio/pull/4)
 - [Day 5 - Editorial Policy, Edit Feature and Evaluation](https://github.com/mhmadAD/news-studio/pull/5)
+- [Day 6 - Git and Docker](https://github.com/mhmadAD/news-studio/pull/6)
