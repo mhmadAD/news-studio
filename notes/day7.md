@@ -37,3 +37,7 @@
 Today, I focused on improving the project, adding extra features, testing the application, and updating the documentation.
 
 The frontend, backend, and PostgreSQL database are running together using Docker Compose.
+
+## Pull Request
+
+[Day 7 Pull Request](https://github.com/mhmadAD/news-studio/pull/7)

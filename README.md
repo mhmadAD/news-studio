@@ -645,3 +645,4 @@ AI responses may take longer than expected, so prepare previously generated resu
 - [Day 4 - Prompt Engineering and API Integration](https://github.com/mhmadAD/news-studio/pull/4)
 - [Day 5 - Editorial Policy, Edit Feature and Evaluation](https://github.com/mhmadAD/news-studio/pull/5)
 - [Day 6 - Git and Docker](https://github.com/mhmadAD/news-studio/pull/6)
+- [Day 7 - Polish & Final Project](https://github.com/mhmadAD/news-studio/pull/7)
