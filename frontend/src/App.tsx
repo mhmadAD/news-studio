@@ -10,6 +10,7 @@ import type {
 } from './types'
 
 import { generateAI } from './aiService'
+import { API_URL } from './config'
 import ArticleClassification from './ArticleClassification'
 import ArticleComparison from './ArticleComparison'
 
@@ -227,8 +228,8 @@ function App() {
       try {
 
         const response = await fetch(
-          'http://127.0.0.1:8000/articles'
-        )
+  `${API_URL}/articles`
+)
 
         if (!response.ok) {
           throw new Error('Failed to fetch articles')
@@ -457,8 +458,8 @@ function App() {
     try {
 
       const response = await fetch(
-        'http://127.0.0.1:8000/articles',
-        {
+  `${API_URL}/articles`,
+  {
           method: 'POST',
 
           headers: {

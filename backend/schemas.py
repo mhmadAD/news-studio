@@ -1,15 +1,22 @@
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, ConfigDict, model_validator
 from typing import Literal
+
+
+# Strict schema for Groq Structured Outputs
+
+class StrictResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
 
 # Summary Response
 
-class SummaryResponse(BaseModel):
+class SummaryResponse(StrictResponse):
     summary: str = Field(min_length=1)
 
 
 # Headlines Response
 
-class HeadlinesResponse(BaseModel):
+class HeadlinesResponse(StrictResponse):
     headlines: list[str] = Field(
         min_length=3,
         max_length=3
@@ -18,28 +25,27 @@ class HeadlinesResponse(BaseModel):
 
 # Social Media Response
 
-class SocialResponse(BaseModel):
+class SocialResponse(StrictResponse):
     facebook: str = Field(min_length=1)
     x: str = Field(min_length=1)
     instagram: str = Field(min_length=1)
 
+
 # Edit Response
 
-class EditResponse(BaseModel):
+class EditResponse(StrictResponse):
     edited_text: str = Field(min_length=1)
+
 
 # Check Response
 
-class RuleCheck(BaseModel):
+class RuleCheck(StrictResponse):
     rule_id: Literal["R1", "R2", "R3", "R4", "R5"]
     status: Literal["pass", "fail"]
     reason: str = Field(min_length=1)
 
 
-
-
-
-class CheckResponse(BaseModel):
+class CheckResponse(StrictResponse):
     results: list[RuleCheck] = Field(min_length=5, max_length=5)
 
     @model_validator(mode="after")
@@ -51,6 +57,9 @@ class CheckResponse(BaseModel):
             raise ValueError("Each rule must appear exactly once.")
 
         return self
+
+
+# ML Classification Response
 
 class ClassificationResponse(BaseModel):
     category: str
