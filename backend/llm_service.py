@@ -14,39 +14,57 @@ class LLMError(Exception):
     pass
 
 
+# Create Gemini client
+
+def get_client():
+
+    if not LLM_API_KEY:
+        raise LLMError(
+            "LLM_API_KEY is missing. Check your .env file."
+        )
+
+    return genai.Client(
+        api_key=LLM_API_KEY,
+        http_options=types.HttpOptions(
+            timeout=LLM_TIMEOUT * 1000
+        )
+    )
+
+
 # Generate plain text
 
 def generate_text(prompt: str) -> str:
+
     if not prompt.strip():
         raise LLMError("The prompt is empty.")
 
-    if not LLM_API_KEY:
-        raise LLMError("LLM_API_KEY is missing. Check your .env file.")
-
     try:
-        with genai.Client(
-            api_key=LLM_API_KEY,
-            http_options=types.HttpOptions(
-                timeout=LLM_TIMEOUT * 1000
-            )
-        ) as client:
+        with get_client() as client:
 
             response = client.models.generate_content(
                 model=LLM_MODEL,
                 contents=prompt
             )
 
-        if not response.text:
-            raise LLMError("Gemini returned an empty response.")
+        content = response.text
 
-        return response.text
+        if not content:
+            raise LLMError(
+                "Gemini returned an empty response."
+            )
+
+        return content
 
     except LLMError:
         raise
 
     except Exception as error:
+
+        print(f"Gemini text error: {error}", flush=True)
+
         raise LLMError(
-            f"Gemini request failed: {type(error).__name__}: {error}"
+            f"Gemini request failed: "
+            f"{type(error).__name__}: {error}"
         ) from error
 
 
@@ -60,35 +78,34 @@ def generate_structured(
     if not prompt.strip():
         raise LLMError("The prompt is empty.")
 
-    if not LLM_API_KEY:
-        raise LLMError("LLM_API_KEY is missing. Check your .env file.")
-
     try:
-        with genai.Client(
-            api_key=LLM_API_KEY,
-            http_options=types.HttpOptions(
-                timeout=LLM_TIMEOUT * 1000
-            )
-        ) as client:
+        with get_client() as client:
 
             response = client.models.generate_content(
                 model=LLM_MODEL,
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
-                    response_schema=schema
+                    response_json_schema=schema.model_json_schema()
                 )
             )
 
-        if not response.text:
-            raise LLMError("Gemini returned an empty response.")
+        content = response.text
 
-        return schema.model_validate_json(response.text)
+        if not content:
+            raise LLMError(
+                "Gemini returned an empty response."
+            )
+
+        return schema.model_validate_json(content)
 
     except LLMError:
         raise
 
     except Exception as error:
+
+        print(f"Gemini structured error: {error}", flush=True)
+
         raise LLMError(
             f"Gemini structured request failed: "
             f"{type(error).__name__}: {error}"

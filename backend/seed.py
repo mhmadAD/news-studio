@@ -1,14 +1,22 @@
+#تعبئة قاعدة البيانات بالبيانات الأولية
+# Populate the database with initial data
+
 import json
+from pathlib import Path
 from datetime import timezone
 from sqlmodel import Session, select
 from models import Article
 from database import engine, create_db_and_tables
 
 
+BASE_DIR = Path(__file__).resolve().parent
+ARTICLES_FILE = BASE_DIR / "data" / "articles.json"
+
+
 def seed_database():
     create_db_and_tables()
 
-    with open("data/articles.json", encoding="utf-8") as file:
+    with open(ARTICLES_FILE, encoding="utf-8") as file:
         articles = json.load(file)
 
     valid_sources = {item["source"] for item in articles}
@@ -50,4 +58,3 @@ def seed_database():
 
 if __name__ == "__main__":
     seed_database()
-    

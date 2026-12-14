@@ -5,8 +5,7 @@ import type {
   CheckRequest,
 } from "./types";
 
-const API_URL = "http://127.0.0.1:8000";
-
+import { API_URL } from "./config";
 // Generate Structured AI Response
 
 export async function generateAI(

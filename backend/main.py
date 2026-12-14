@@ -1,5 +1,6 @@
 # Building the API Endpoints
-
+#استقبال الطلبات وإدارة عمليات الـ API
+import os
 from fastapi import FastAPI, Depends, HTTPException
 from sqlmodel import Session, select
 from models import Article, ArticleCreate, AIRequest, CheckRequest
@@ -24,12 +25,21 @@ from database import get_session, create_db_and_tables
 
 app = FastAPI(title="News Studio API")
 
+# CORS configuration for local and cloud environments
+
+allowed_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173"
+]
+
+frontend_url = os.getenv("FRONTEND_URL")
+
+if frontend_url:
+    allowed_origins.append(frontend_url.rstrip("/"))
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["*"],
@@ -37,6 +47,11 @@ app.add_middleware(
 
 create_db_and_tables()
 
+# Health Check
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
 
 # Get All Articles
 
