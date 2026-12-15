@@ -8,6 +8,16 @@ The project also includes machine learning for article classification and AI-pow
 
 The AI tools support article summarization, headline generation, social media content generation, editorial policy-based editing, and article evaluation.
 
+## Live Website
+
+[Open News Studio](https://news-studio-drab.vercel.app)
+
+![News Studio live website](docs/live-website.png)
+
+### Live Demo Video
+
+[Watch News Studio Demo](https://github.com/mhmadAD/news-studio/pull/8#issuecomment-7739698183)
+
 ## Screenshot
 
 ![News Studio editorial dashboard](docs/screenshot.png)
@@ -25,7 +35,7 @@ flowchart LR
 
 Docker Compose runs the frontend, backend and database together. The trained classifier runs inside the backend. Smart Diff runs in the browser.
 
-## Running with Docker
+## Running Locally with Docker
 
 ### Requirements
 
@@ -44,7 +54,7 @@ git clone https://github.com/mhmadAD/news-studio.git
 cd news-studio
 ```
 
-The final version is intended to run from `main` after the Day 6 and Day 7 changes are merged.
+The final version runs from the `main` branch.
 
 ### 2. Configure environment variables
 
@@ -71,7 +81,7 @@ Edit `backend/.env`:
 
 ```env
 LLM_API_KEY=your_api_key_here
-LLM_MODEL=gemini-3.5-flash
+LLM_MODEL=gemini-3.5-flash-lite
 LLM_TIMEOUT=120
 ```
 
@@ -119,6 +129,10 @@ This loads the 15 Arabic articles from the JSON dataset. Seeding is a separate s
 PostgreSQL data is stored in the named `postgres_data` volume. Do not use `docker compose down -v` unless you intend to delete the database volume and its data.
 
 ## Endpoints
+
+### Health Check
+
+- GET /health - Check if the backend is running.
 
 ### Articles
 
@@ -209,7 +223,7 @@ AI service errors return HTTP 502.
 
 ## CORS
 
-I configured CORS in FastAPI to allow the frontend to communicate with the backend.
+I configured CORS in FastAPI to allow the local frontend and the deployed Vercel frontend to communicate with the backend. The cloud frontend origin is configured using `FRONTEND_URL` on Render. CORS is not a replacement for authentication or authorization.
 
 ## Testing
 
@@ -608,11 +622,11 @@ I added a comparison tab using the `diff` library. Added text is highlighted in 
 - Reuse Logistic Regression and the saved vectorizer instead of retraining at runtime. Both tested models achieved the same accuracy on the small test set.
 - Perform text comparison in the browser to avoid additional API calls.
 - Use a named PostgreSQL volume to preserve articles between container restarts.
-- Prioritize local reliability and documentation over optional online deployment.
+- Test the application locally before deploying it online using free cloud services.
 
 ### Final Testing and Limitations
 
-All three Docker services started successfully, with PostgreSQL healthy. The final frontend test produced results for all five AI tools on a selected article, and the classifier displayed its category. The policy check returned five passed rules for that article. Some earlier AI requests were slow or returned HTTP 502; subsequent requests succeeded. The exact cause of the intermittent failures was not established. The current configuration uses a 120-second timeout. The earlier evaluation results above are from Day 5, not a new Day 7 evaluation. The application is intended for local demonstration; online deployment was deferred.
+All three Docker services started successfully, with PostgreSQL healthy. The final frontend test produced results for all five AI tools on a selected article, and the classifier displayed its category. The policy check returned five passed rules for that article. Some earlier AI requests were slow or returned HTTP 502; subsequent requests succeeded. The exact cause of the intermittent failures was not established. The current configuration uses a 120-second timeout. The earlier evaluation results above are from Day 5, not a new Day 7 evaluation. After local testing, I deployed the application online using Neon, Render, and Vercel.
 
 ### Demo Plan (10–15 minutes)
 
@@ -626,6 +640,92 @@ All three Docker services started successfully, with PostgreSQL healthy. The fin
 | 12–15 min | Present the saved evaluation results, limitations and lessons learned. |
 
 AI responses may take longer than expected, so prepare previously generated results as a backup for the demo.
+
+## Online Deployment - Day 7 (Bonus)
+
+After testing the project locally using Docker, I deployed it online using three free cloud services.
+
+### Cloud Architecture
+
+```mermaid
+flowchart LR
+    User --> Vercel[Frontend - Vercel]
+    Vercel <--> Render[Backend - Render]
+    Render <--> Neon[(PostgreSQL - Neon)]
+    Render <--> Gemini[Gemini API]
+    Render --> ML[ML Classifier]
+    GitHub --> Vercel
+    GitHub --> Render
+```
+
+### Database - Neon
+
+- Created a PostgreSQL database on Neon.
+- Copied the connection string and changed `postgresql://` to `postgresql+psycopg://` to use the Psycopg driver with SQLAlchemy.
+- Added the connection string to Render as `DATABASE_URL`.
+- Temporarily set `DATABASE_URL` in PowerShell and ran `seed.py` to add the initial 15 articles to the cloud database.
+- Kept the local and cloud databases separate.
+
+### Backend - Render
+
+- Connected Render to the GitHub repository and selected the `main` branch.
+- Selected Docker as the runtime.
+- Left the Root Directory empty and used the project root as the Docker build context.
+- Selected `backend/Dockerfile` because the backend needs files from the `backend`, `ml`, and `policy` folders.
+- Added the database and Gemini configuration as environment variables.
+- Added the `/health` endpoint and tested the API using Swagger UI.
+
+### Frontend - Vercel
+
+- Connected Vercel to the same GitHub repository.
+- Selected `frontend` as the Root Directory and Vite as the framework.
+- Added `VITE_API_URL` with the Render backend URL.
+- Used `config.ts` to read the environment variable and manage the backend URL in one place.
+- Added `vercel.json` to support React Router.
+
+```env
+VITE_API_URL=https://news-studio-backend.onrender.com
+```
+
+After deploying the frontend, I added the Vercel URL to Render to allow the frontend origin in the FastAPI CORS configuration.
+
+```env
+FRONTEND_URL=https://news-studio-drab.vercel.app
+```
+
+### Environment Variables
+
+| Variable | Platform | Purpose |
+|---|---|---|
+| `DATABASE_URL` | Render | Connect the backend to Neon |
+| `LLM_API_KEY` | Render | Connect the backend to Gemini |
+| `LLM_MODEL` | Render | Select the AI model |
+| `LLM_TIMEOUT` | Render | Set the AI request timeout |
+| `FRONTEND_URL` | Render | Allow the frontend origin in CORS |
+| `VITE_API_URL` | Vercel | Define the backend URL |
+
+The frontend sends API requests to the backend. The backend connects to Neon and Gemini. Database credentials and API keys must stay on the backend and must not be included in frontend code or GitHub.
+
+### Live Links
+
+- Frontend: https://news-studio-drab.vercel.app
+- Backend: https://news-studio-backend.onrender.com
+- Swagger UI: https://news-studio-backend.onrender.com/docs
+- Health Check: https://news-studio-backend.onrender.com/health
+
+### Online Testing
+
+- Loaded the initial 15 articles from Neon.
+- Added a new article and confirmed that it remained saved after refreshing the website.
+- Tested all five AI tools, ML classification, Smart Diff, and editorial policy checking.
+
+### Limitations and Future Security Improvements
+
+- Render may take some time to start after inactivity.
+- Gemini and the cloud services have free-tier limits.
+- The database requires connection credentials, but the public API currently allows article changes and AI requests without user authentication.
+- I plan to add authentication, Admin/Editor/Viewer roles, API rate limiting, stronger input validation, security logs, and automated security checks.
+- These additional security features have not been implemented yet. The current deployment is a demo, not a production-ready secure application.
 
 ## Daily Learning Notes
 
@@ -646,3 +746,4 @@ AI responses may take longer than expected, so prepare previously generated resu
 - [Day 5 - Editorial Policy, Edit Feature and Evaluation](https://github.com/mhmadAD/news-studio/pull/5)
 - [Day 6 - Git and Docker](https://github.com/mhmadAD/news-studio/pull/6)
 - [Day 7 - Polish & Final Project](https://github.com/mhmadAD/news-studio/pull/7)
+- [Day 7 - Online Deployment](https://github.com/mhmadAD/news-studio/pull/8)
