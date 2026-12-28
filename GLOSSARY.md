@@ -32,7 +32,7 @@ Ex:
 
 5. CD (Continuous Deployment)
 
-Def: Definition: Automatically deploying the application to production after all required tests and checks
+Def: Automatically deploying the application to production after all required tests and checks
 pass, without need human approval.
 ----
 
