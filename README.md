@@ -128,6 +128,87 @@ This loads the 15 Arabic articles from the JSON dataset. Seeding is a separate s
 
 PostgreSQL data is stored in the named `postgres_data` volume. Do not use `docker compose down -v` unless you intend to delete the database volume and its data.
 
+
+## Scripts
+
+I created Bash scripts to automate common tasks in News Studio.
+
+Run the following command to make the scripts executable:
+
+```bash
+chmod +x scripts/*.sh
+```
+
+### Setup
+
+```bash
+./scripts/setup.sh
+```
+
+Checks if Docker is installed and creates the root and backend `.env` files from their example files if they are missing.
+
+Existing `.env` files are not overwritten.
+
+Update the environment variables with your own settings before starting the project.
+
+### Start
+
+```bash
+./scripts/start.sh
+```
+
+Starts the project services using Docker Compose.
+
+### Stop
+
+```bash
+./scripts/stop.sh
+```
+
+Stops the project containers without removing them.
+
+### Health Check
+
+```bash
+./scripts/healthcheck.sh
+```
+
+Checks if the backend and database are responding.
+
+- OK: Exit code 0.
+- FAILED: Exit code 1.
+
+### Logs
+
+```bash
+./scripts/logs.sh backend
+./scripts/logs.sh frontend
+./scripts/logs.sh db
+```
+
+Displays and follows the logs of the selected service.
+
+Press Ctrl+C to stop following the logs.
+
+### Health Check Testing
+
+I tested the health endpoint in three situations:
+
+| Test | Result | Exit Code |
+| --- | --- | --- |
+| Database running | OK | 0 |
+| Database stopped | FAILED | 1 |
+| Database restarted | OK | 0 |
+
+I stopped the database while the backend was still running.
+The health endpoint returned HTTP 503.
+After restarting the database, the health check passed again.
+
+All scripts use `set -e` to stop execution when an unhandled command fails.
+
+
+
+
 ## Endpoints
 
 ### Health Check
