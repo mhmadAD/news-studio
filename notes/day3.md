@@ -56,3 +56,47 @@ I completed both the Core and Stretch assignments, updated the README, and creat
 ### Pull Request
 
 https://github.com/mhmadAD/news-studio/pull/3
+
+
+
+________________________________________________________________
+
+# DevOps - Day 3: Containers and Networking
+
+## Virtual Machines vs. Containers:
+
+- ## Virtual Machine (VM):
+
+A virtual machine is a virtual computer that runs using a hypervisor.The hypervisor can run directly on the hardware or on an existing operating system. Each virtual machine has its own operating system, kernel, and system files.
+
+- ## Containers:
+
+A container is an isolated environment that contains an application and its dependencies.
+
+Containers running on the same host share the same kernel.
+
+Containers are usually lighter and faster to start than virtual machines.
+
+### When I would choose a VM:
+
+I would choose a VM if I needed to run another operating system on the same computer to use apps that do not work on my current operating system.
+
+### When I would choose a Container:
+
+I would choose containers if I needed to run 20 backend apps with different Python versions and libraries on the same Linux server.
+
+Each application would have its own isolated environment while sharing the same kernel, which reduces resource usage.
+
+
+
+
+## Request Flow in News Studio
+
+![Request Flow in News Studio](../docs/request-flow.jpg)
+
+This diagram shows the proposed request flow in News Studio using NGINX as a reverse proxy.
+
+
+## Why does a smaller image matter?
+
+A smaller Docker image uses less storage space, is faster to push and pull, and helps make deployment faster. It also improves security by removing unnecessary packages and tools.
