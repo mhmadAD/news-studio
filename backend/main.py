@@ -1,8 +1,11 @@
+
 # Building the API Endpoints
 #استقبال الطلبات وإدارة عمليات الـ API
 import os
 from fastapi import FastAPI, Depends, HTTPException
 from sqlmodel import Session, select
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from models import Article, ArticleCreate, AIRequest, CheckRequest
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -20,7 +23,7 @@ from schemas import (
     CheckResponse
 )
 
-from database import get_session, create_db_and_tables
+from database import get_session, create_db_and_tables, engine
 
 
 app = FastAPI(title="News Studio API")
@@ -51,7 +54,19 @@ create_db_and_tables()
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok"}
+    try:
+        # Check the database connection
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        return {"status": "ok"}
+
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection failed"
+        )
+
 
 # Get All Articles
 
