@@ -43,7 +43,7 @@ Docker Compose runs the frontend, backend and database together. The trained cla
 - Docker must be running.
 - Internet access to download images and dependencies.
 - A valid Gemini API key for AI features.
-- Ports 8000 and 5173 must be available.
+- Port 80 must be available.
 
 Python, Node.js and PostgreSQL do not need to be installed locally to run the application with Docker.
 
@@ -111,9 +111,9 @@ This loads the 15 Arabic articles from the JSON dataset. Seeding is a separate s
 
 ### 5. Open the application
 
-- Frontend: http://localhost:5173
-- Backend API: http://127.0.0.1:8000
-- Swagger UI: http://127.0.0.1:8000/docs
+- Frontend: http://localhost
+- Backend API: http://localhost/api
+- Swagger UI: http://localhost/api/docs
 
 ### 6. Manage the services
 
@@ -128,6 +128,196 @@ This loads the 15 Arabic articles from the JSON dataset. Seeding is a separate s
 
 PostgreSQL data is stored in the named `postgres_data` volume. Do not use `docker compose down -v` unless you intend to delete the database volume and its data.
 
+_____________________________________________
+
+## Docker Image Size Optimization
+
+### Before Optimization:
+
+Output of `docker images` before the changes:
+
+```text
+IMAGE                         ID             DISK USAGE   CONTENT SIZE   EXTRA
+fedora:latest                 a7d72ba2745b        284MB         71.9MB
+hello-world:latest            f7931603f70e       20.3kB         3.96kB    U
+news-studio-backend:latest    28e783a2723c        778MB          176MB    U
+news-studio-frontend:latest   bc83ccb1de48        827MB          204MB    U
+postgres:16                   ce8115080264        661MB          166MB    U
+redis:latest                  56a1737794e3        222MB         58.9MB    U
+```
+
+
+### After Optimization
+
+Output of `docker images` after the changes:
+
+```text
+IMAGE                         ID             DISK USAGE   CONTENT SIZE   EXTRA
+fedora:latest                 a7d72ba2745b        284MB         71.9MB
+hello-world:latest            f7931603f70e       20.3kB         3.96kB    U
+news-studio-backend:latest    093af22bf2ef        778MB          176MB    U
+news-studio-frontend:latest   f2928c48aab9        103MB         28.9MB    U
+postgres:16                   ce8115080264        661MB          166MB    U
+redis:latest                  56a1737794e3        222MB         58.9MB    U
+```
+
+### Image Size Comparison
+
+| Image | Before | After | Saved | Reduction |
+|---|---:|---:|---:|---:|
+| Frontend | 827 MB | 103 MB | 724 MB | 87.5% |
+| Backend | 778 MB | 778 MB | 0 MB | 0% |
+| Total | 1605 MB | 881 MB | 724 MB | 45.1% |
+
+The comparison is based on the Disk Usage column.
+
+The frontend image became smaller because I used a multi-stage build with Node.js and NGINX.
+
+The backend image size remained the same because it already used a slim Python image.
+
+
+### Verification and Testing
+
+#### 1. Container Status and Published Ports
+
+Command:
+
+```bash
+docker compose ps
+```
+
+Output:
+
+```text
+NAME                     IMAGE                  COMMAND                  SERVICE    CREATED         STATUS                   PORTS
+news-studio-backend-1    news-studio-backend    "sh -c 'exec fastapi…"   backend    3 minutes ago   Up 3 minutes (healthy)   8000/tcp
+news-studio-db-1         postgres:16            "docker-entrypoint.s…"   db         3 minutes ago   Up 3 minutes (healthy)   5432/tcp
+news-studio-frontend-1   news-studio-frontend   "/docker-entrypoint.…"   frontend   3 minutes ago   Up 3 minutes             0.0.0.0:80->80/tcp, [::]:80->80/tcp
+```
+
+Only NGINX has a published port.
+
+#### 2. Backend Non-root User
+
+Command:
+
+```bash
+docker compose exec backend whoami
+```
+
+Output:
+
+```text
+appuser
+```
+
+The backend runs as a non-root user.
+
+#### 3. Backend Health Through NGINX
+
+Command:
+
+```bash
+curl -i http://localhost/api/health
+```
+
+Output:
+
+```text
+HTTP/1.1 200 OK
+Server: nginx/1.31.11
+Date: Thu, 31 Dec 2026 12:26:15 GMT
+Content-Type: application/json
+Content-Length: 15
+Connection: keep-alive
+vary: Origin
+
+{"status":"ok"}
+```
+
+NGINX successfully forwards API requests to the backend.
+
+#### 4. Direct Backend Access
+
+Command:
+
+```bash
+curl -i --connect-timeout 5 http://localhost:8000/health
+```
+
+Output:
+
+```text
+curl: (7) Failed to connect to localhost port 8000 after 0 ms: Could not connect to server
+```
+
+The backend is not directly accessible through the host port.
+
+#### 5. Healthcheck Script
+
+Command:
+
+```bash
+./scripts/healthcheck.sh
+```
+
+Output:
+
+```text
+OK
+```
+
+I updated the healthcheck script to use NGINX.
+
+#### 6. Nmap Port Scan
+
+Command:
+
+```bash
+nmap -p 80,5173,8000,5432 localhost
+```
+
+Output:
+
+```text
+Starting Nmap 7.98 ( https://nmap.org ) at 2026-12-31 14:38 +0200
+Nmap scan report for localhost (127.0.0.1)
+Host is up (0.00011s latency).
+Other addresses for localhost (not scanned): ::1
+
+PORT     STATE  SERVICE
+80/tcp   open   http
+5173/tcp closed unknown
+5432/tcp closed postgresql
+8000/tcp closed http-alt
+
+Nmap done: 1 IP address (1 host up) scanned in 0.02 seconds
+```
+
+Port 80 is the only open port among the four scanned ports.
+
+#### 7. Restart Policy
+
+I added `restart: unless-stopped` to all services.
+
+Automatic recovery after a crash has not been tested yet.
+
+
+______________________________________________
+
+### Swagger UI Behind NGINX
+
+After adding NGINX, Swagger UI could not load the OpenAPI definition.
+
+I fixed this issue by configuring FastAPI's root_path using the ROOT_PATH environment variable.
+
+Docker Compose sets ROOT_PATH to /api, while other environments use an empty root path by default.
+
+I tested Swagger UI and successfully executed the GET /health endpoint through NGINX.
+
+
+
+__________________________________________________
 
 ## Scripts
 
@@ -308,9 +498,12 @@ I configured CORS in FastAPI to allow the local frontend and the deployed Vercel
 
 ## Testing
 
+
+
 I tested the API endpoints using Swagger UI.
 
-http://127.0.0.1:8000/docs
+- Before NGINX: http://127.0.0.1:8000/docs
+- After NGINX: http://localhost/api/docs
 
 I also tested article loading, article details, error handling, adding articles and navigation between articles.
 

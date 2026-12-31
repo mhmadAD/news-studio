@@ -1,8 +1,24 @@
-FROM node:26-slim
+# Stage 1: Build the frontend
+FROM node:26-slim AS builder
+
 WORKDIR /app/frontend
+
 COPY frontend/package*.json ./
+
 RUN npm ci
+
 COPY frontend/ .
+
+ENV VITE_API_URL=/api
+
 RUN npm run build
-EXPOSE 5173
-CMD ["npm", "run", "preview", "--", "--host", "0.0.0.0", "--port", "5173", "--strictPort"]
+
+
+# Stage 2: Serve the frontend
+FROM nginx:alpine
+
+COPY --from=builder /app/frontend/dist /usr/share/nginx/html
+COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]
