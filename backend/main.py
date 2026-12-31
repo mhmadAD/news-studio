@@ -26,7 +26,10 @@ from schemas import (
 from database import get_session, create_db_and_tables, engine
 
 
-app = FastAPI(title="News Studio API")
+app = FastAPI(
+    title="News Studio API",
+    root_path=os.getenv("ROOT_PATH", "")
+)
 
 # CORS configuration for local and cloud environments
 
